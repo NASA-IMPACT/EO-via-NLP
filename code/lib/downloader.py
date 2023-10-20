@@ -64,7 +64,7 @@ class Downloader:
             with rasterio.open(filename, 'w', **profile) as unscaled:
                 for band in range(profile['count']):
                     index = band + 1
-                    data = np.clip(raster_file.read(index).astype('float32'), 0, data.max())
+                    data = raster_file.read(index).astype('float32')
                     unscaled.write(data, index)
 
             raster_file.close()
