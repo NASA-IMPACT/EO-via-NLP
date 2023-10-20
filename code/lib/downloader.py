@@ -4,6 +4,8 @@ import os
 import rasterio
 import requests
 
+from multiprocessing import Pool, cpu_count
+
 BASE_URL = "https://d1nzvsko7rbono.cloudfront.net"
 BASE_TILE_URL = "{BASE_URL}/mosaic/tiles/{searchid}/WebMercatorQuad/{z}/{x}/{y}.tif"
 
@@ -34,6 +36,8 @@ class Downloader:
         pass
 
     def download_tile(self, x_index, y_index, filename):
+        if os.path.exists(filename):
+            return filename
         return_filename = filename
         response = requests.get(
             TILE_URL[self.layer].format(
@@ -53,7 +57,8 @@ class Downloader:
             with rasterio.open(filename, 'w', **profile) as new_file:
                 for band in range(profile['count']):
                     index = band + 1
-                    new_file.write(raster_file.read(index) * 0.0001, index)
+                    new_file.write(raster_file.read(index).astype('float32') * 0.0001, index)
+                    # new_file.write(raster_file.read(index), index)
             raster_file.close()
         else:
             return_filename = ""
@@ -66,15 +71,18 @@ class Downloader:
     def download_tiles(self, bounding_box):
         x_tiles, y_tiles = self.tile_indices(bounding_box)
         downloaded_files = list()
+        tile_infos = list()
         for x_index in range(x_tiles[0], x_tiles[1]):
             for y_index in range(y_tiles[0], y_tiles[1]):
                 self.mkdir(f"{DOWNLOAD_FOLDER}/{self.layer}")
                 filename = f"{DOWNLOAD_FOLDER}/{self.layer}/{self.date}-{x_index}-{y_index}.tif"
-                if os.path.exists(filename):
-                    downloaded_files.append(filename)
-                else:
-                    downloaded_file = self.download_tile(x_index, y_index, filename)
-                    downloaded_files.append(downloaded_file) if downloaded_file else ""
+                tile_infos.append((x_index, y_index, filename))
+        # parallelize download here
+        pool = Pool(cpu_count() - 1)
+        downloaded_files = pool.starmap(self.download_tile, tile_infos)
+        downloaded_files = [downloaded_file for downloaded_file in downloaded_files if downloaded_file]
+        pool.close()
+        pool.join()
         return downloaded_files
 
     def register_new_search(self):
@@ -108,3 +116,4 @@ class Downloader:
         start_x, start_y, _ = TMS.tile(bounding_box[0], bounding_box[3], ZOOM_LEVEL)
         end_x, end_y, _ = TMS.tile(bounding_box[2], bounding_box[1], ZOOM_LEVEL)
         return [[start_x, end_x], [start_y, end_y]]
+
