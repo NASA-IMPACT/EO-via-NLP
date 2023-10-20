@@ -1,4 +1,6 @@
 joblib
+boto3
+rio-cogeo
 morecantile
 google-cloud-aiplatform
 opencv-python
