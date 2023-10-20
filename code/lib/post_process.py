@@ -13,7 +13,7 @@ from shapely import geometry
 
 AREA_THRESHOLD = 0.05
 MIN_POINTS = 3
-PREDICT_THRESHOLD = 0.5
+PREDICT_THRESHOLD = 0.8
 BLUR_FACTOR = (15, 15)
 BLUR_THRESHOLD = 127
 
@@ -26,7 +26,7 @@ class PostProcess:
         return predictions
 
     @classmethod
-    def extract_shapes(cls, predictions, transform):
+    def prepare_contours(cls, predictions):
         bitmap = (predictions > PREDICT_THRESHOLD).astype(dtype="uint8") * 255
         img_blurred = cv2.blur(bitmap, BLUR_FACTOR)
         thresholded_img = (img_blurred > BLUR_THRESHOLD).astype(dtype="uint8") * 255
@@ -35,8 +35,10 @@ class PostProcess:
             cv2.RETR_EXTERNAL,
             cv2.CHAIN_APPROX_SIMPLE,
         )
+        return [contours, bitmap.shape]
 
-        shape = bitmap.shape
+    @classmethod
+    def extract_shapes(cls, predictions, contours, transform, shape):
         smoothened = list()
         for contour in contours:
             length = len(contour)
@@ -71,7 +73,8 @@ class PostProcess:
                 score = predictions[mask]
                 score_length = len(score)
                 score = sum(score) / score_length
-                res_array.append(res_array[0])
+                if score < PREDICT_THRESHOLD:
+                    continue
                 smoothened.append([np.asarray(res_array), score])
         return smoothened
 
