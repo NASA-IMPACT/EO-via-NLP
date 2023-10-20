@@ -59,7 +59,7 @@ class Downloader:
                     index = band + 1
                     data = raster_file.read(index).astype('float32') * 0.0001
                     data = np.clip(data, 0, data.max())
-                    scaled.write(, index)
+                    scaled.write(data, index)
             with rasterio.open(filename, 'w', **profile) as unscaled:
                 for band in range(profile['count']):
                     index = band + 1
@@ -87,7 +87,9 @@ class Downloader:
         # parallelize download here
         pool = Pool(cpu_count() - 1)
         downloaded_files = pool.starmap(self.download_tile, tile_infos)
-        downloaded_files = [downloaded_file for downloaded_file in downloaded_files if downloaded_file]
+        downloaded_files = [
+            downloaded_file for downloaded_file in downloaded_files if downloaded_file
+        ]
         pool.close()
         pool.join()
         return downloaded_files
@@ -123,4 +125,3 @@ class Downloader:
         start_x, start_y, _ = TMS.tile(bounding_box[0], bounding_box[3], ZOOM_LEVEL)
         end_x, end_y, _ = TMS.tile(bounding_box[2], bounding_box[1], ZOOM_LEVEL)
         return [[start_x, end_x], [start_y, end_y]]
-
