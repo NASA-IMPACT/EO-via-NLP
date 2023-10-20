@@ -107,17 +107,17 @@ def save_cog(mosaic, profile, transform, filename):
         GDAL_TIFF_INTERNAL_MASK=True,
         GDAL_TIFF_OVR_BLOCKSIZE="512",
     )
-
-    cog_translate(
-        filename,
-        memory_file.name,
-        output_profile,
-        config=config,
-        quiet=True,
-        in_memory=True,
-    )
-    connection = boto3.client('s3')
-    connection.upload_fileobj(memory_file, BUCKET_NAME, prediction_filename)
+    with MemoryFile() as memory_file:
+        cog_translate(
+            filename,
+            memory_file.name,
+            output_profile,
+            config=config,
+            quiet=True,
+            in_memory=True,
+        )
+        connection = boto3.client('s3')
+        connection.upload_fileobj(memory_file, BUCKET_NAME, prediction_filename)
 
     return f"s3://{BUCKET_NAME}/{filename}"
 
@@ -199,7 +199,6 @@ async def infer_from_model(request: Request):
         mosaic, transform = merge(memory_files)
         [memfile.close() for memfile in memory_files]
         prediction_filename = f"{start_time}-predictions.tif"
-        memory_file = MemoryFile()
         s3_link = save_cog(mosaic, raster.meta.copy(), transform, prediction_filename)
         geojson = post_process(mosaic[0], transform)
 
