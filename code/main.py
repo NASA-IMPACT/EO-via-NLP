@@ -109,7 +109,7 @@ def save_cog(mosaic, profile, transform, filename):
     )
 
     cog_translate(
-        prediction_filename,
+        filename,
         memory_file.name,
         output_profile,
         config=config,
