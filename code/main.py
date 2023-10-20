@@ -117,7 +117,7 @@ def save_cog(mosaic, profile, transform, filename):
             in_memory=True,
         )
         connection = boto3.client('s3')
-        connection.upload_fileobj(memory_file, BUCKET_NAME, prediction_filename)
+        connection.upload_fileobj(memory_file, BUCKET_NAME, filename)
 
     return f"s3://{BUCKET_NAME}/{filename}"
 
