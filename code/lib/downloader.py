@@ -7,7 +7,7 @@ import requests
 from multiprocessing import Pool, cpu_count
 
 BASE_URL = "https://d1nzvsko7rbono.cloudfront.net"
-BASE_TILE_URL = "{BASE_URL}/mosaic/tiles/{searchid}/WebMercatorQuad/{z}/{x}/{y}.tif"
+BASE_TILE_URL = "{BASE_URL}/mosaic/tiles/{searchid}/WebMercatorQuad/{z}/{x}/{y}@2x.tif"
 
 REGISTER_ENDPOINT = f"{BASE_URL}/mosaic/register"
 
