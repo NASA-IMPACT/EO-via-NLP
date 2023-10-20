@@ -54,11 +54,18 @@ class Downloader:
             raster_file = rasterio.open(filename)
             profile = raster_file.profile
             profile['dtype'] = 'float32'
-            with rasterio.open(filename, 'w', **profile) as new_file:
+            with rasterio.open(filename.replace('.tif', '_scaled.tif'), 'w', **profile) as scaled:
                 for band in range(profile['count']):
                     index = band + 1
-                    new_file.write(raster_file.read(index).astype('float32') * 0.0001, index)
-                    # new_file.write(raster_file.read(index), index)
+                    data = raster_file.read(index).astype('float32') * 0.0001
+                    data = np.clip(data, 0, data.max())
+                    scaled.write(, index)
+            with rasterio.open(filename, 'w', **profile) as unscaled:
+                for band in range(profile['count']):
+                    index = band + 1
+                    data = np.clip(raster_file.read(index).astype('float32'), 0, data.max())
+                    unscaled.write(data, index)
+
             raster_file.close()
         else:
             return_filename = ""
