@@ -16,6 +16,11 @@ from fastapi.encoders import jsonable_encoder
 from starlette.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from rio_cogeo.cogeo import cog_translate
+from rio_cogeo.profiles import cog_profiles
+from rasterio.merge import merge
+from rasterio.io import MemoryFile
+
 from huggingface_hub import hf_hub_download
 
 from multiprocessing import Pool, cpu_count
@@ -49,12 +54,12 @@ MODEL_CONFIGS = {
 
 BUCKET_NAME = 'hls-foundation-predictions'
 
+
 def update_config(config, model_path):
     with open(config, 'r') as config_file:
         config_details = config_file.read()
         updated_config = config_details.replace('<path to pretrained weights>', model_path)
         updated_config = updated_config.replace('[1, 2, 3, 8, 11, 12]', '[0, 1, 2, 3, 4, 5]')
-
 
     with open(config, 'w') as config_file:
         config_file.write(updated_config)
@@ -78,6 +83,51 @@ def download_files(infer_date, layer, bounding_box):
     return downloader.download_tiles(bounding_box)
 
 
+def save_cog(mosaic, profile, filename):
+    profile.update(
+        {
+            "driver": "GTiff",
+            "height": mosaic.shape[1],
+            "width": mosaic.shape[2],
+            "transform": transform,
+            "dtype": 'float32',
+            "count": 1,
+        }
+    )
+    with rasterio.open(filename, 'w', **profile) as raster:
+        raster.write(mosaic[0], 1)
+    output_profile = cog_profiles.get('deflate')
+    output_profile.update(dict(BIGTIFF="IF_SAFER"))
+    output_profile.update(profile)
+
+    # Dataset Open option (see gdalwarp `-oo` option)
+    config = dict(
+        GDAL_NUM_THREADS="ALL_CPUS",
+        GDAL_TIFF_INTERNAL_MASK=True,
+        GDAL_TIFF_OVR_BLOCKSIZE="128",
+    )
+
+    cog_translate(
+        prediction_filename,
+        memory_file.name,
+        output_profile,
+        config=config,
+        quiet=True,
+        in_memory=True,
+    )
+    connection = boto3.client('s3')
+    connection.upload_fileobj(memory_file, BUCKET_NAME, prediction_filename)
+
+    return f"s3://{BUCKET_NAME}/{start_time}-predictions.tif"
+
+
+def post_process(detections, transform):
+    contours, shape = PostProcess.prepare_contours(detections)
+    detections = PostProcess.extract_shapes(detections, contours, transform, shape)
+    detections = PostProcess.remove_intersections(detections)
+    return PostProcess.convert_to_geojson(detections)
+
+
 @app.get(os.environ['AIP_HEALTH_ROUTE'], status_code=200)
 def health():
     return {'Hello': 'World'}
@@ -94,11 +144,13 @@ async def process_nlp(request: Request):
     body = await request.json()
     print("hello world", body)
 
+
 @app.get('/preloaded_events')
 def preloaded_events():
     with open('../data/preloaded_events.json') as preloaded:
         preloaded_events = json.load(preloaded)
-    return JSONResponse({ 'events': preloaded_events })
+    return JSONResponse({'events': preloaded_events})
+
 
 @app.post(os.environ['AIP_PREDICT_ROUTE'])
 async def infer_from_model(request: Request):
@@ -117,16 +169,22 @@ async def infer_from_model(request: Request):
     download_infos = list()
 
     for layer in MODEL_CONFIGS[model_id]['collections']:
-        all_tiles += download_files(infer_date, layer, bounding_box)
+        tiles = download_files(infer_date, layer, bounding_box)
+        for tile in tiles:
+            tile_name = tile
+            if model_id == 'burn_scars':
+                tile_name = tile_name.replace('.tif', '_scaled.tif')
+            all_tiles.append(tile_name)
 
     start_time = time.time()
     mosaic = []
     s3_link = ''
     if all_tiles:
         results = infer.infer(all_tiles)
+
         transforms = list()
-        from rasterio.io import MemoryFile
         memory_files = list()
+
         for index, tile in enumerate(all_tiles):
             with rasterio.open(tile) as raster:
                 # transforms.append(raster.transform)
@@ -136,56 +194,25 @@ async def infer_from_model(request: Request):
             with memfile.open(**profile) as memoryfile:
                 memoryfile.write(results[index], 1)
             memory_files.append(memfile.open())
-        # for index, result in enumerate(results):
-        from rasterio.merge import merge
+
         mosaic, transform = merge(memory_files)
-        output_meta = raster.meta.copy()
-        output_meta.update(
-            {   
-                "driver": "GTiff",
-                "height": mosaic.shape[1],
-                "width": mosaic.shape[2],
-                "transform": transform,
-                "dtype": 'float32',
-                "count": 1
-            }
-        ) 
         [memfile.close() for memfile in memory_files]
         prediction_filename = f"{start_time}-predictions.tif"
         memory_file = MemoryFile()
-        from rio_cogeo.cogeo import cog_translate
-        from rio_cogeo.profiles import cog_profiles
+        s3_link = save_cog(mosaic, raster.meta.copy(), prediction_filename)
+        geojson = post_process(mosaic[0], transform)
 
-        with rasterio.open(prediction_filename, 'w', **output_meta) as memoryfile:
-            memoryfile.write(mosaic[0], 1)
-        output_profile = cog_profiles.get('deflate')
-        output_profile.update(dict(BIGTIFF="IF_SAFER"))
-        output_profile.update(output_meta)
-
-        # Dataset Open option (see gdalwarp `-oo` option)
-        config = dict(
-            GDAL_NUM_THREADS="ALL_CPUS",
-            GDAL_TIFF_INTERNAL_MASK=True,
-            GDAL_TIFF_OVR_BLOCKSIZE="128",
-        )
-
-        cog_translate(prediction_filename, memory_file.name, output_profile, config=config, quiet=True, in_memory=True)
-        connection = boto3.client('s3')
-        connection.upload_fileobj(memory_file, BUCKET_NAME, prediction_filename)
-        
-        s3_link = f"s3://{BUCKET_NAME}/{start_time}-predictions.tif"
-        detections = mosaic[0]
-        contours,shape = PostProcess.prepare_contours(detections)
-        detections = PostProcess.extract_shapes(detections, contours, transform, shape)
-        detections = PostProcess.remove_intersections(detections)
-        geojson = PostProcess.convert_to_geojson(detections)
         for geometry in geojson:
             updated_geometry = PostProcess.convert_geojson(geometry)
             geojson_list.append(updated_geometry)
         print("!!! Infer Time:", time.time() - start_time)
+
     del infer
     gc.collect()
     torch.cuda.empty_cache()
-    final_geojson = {'predictions': [{'type': 'FeatureCollection', 'features': geojson_list}], 's3_link': s3_link}
-    return JSONResponse(content=jsonable_encoder(final_geojson))
 
+    final_geojson = {
+        'predictions': [{'type': 'FeatureCollection', 'features': geojson_list}],
+        's3_link': s3_link,
+    }
+    return JSONResponse(content=jsonable_encoder(final_geojson))
