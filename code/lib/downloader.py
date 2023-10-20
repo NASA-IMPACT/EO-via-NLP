@@ -1,5 +1,6 @@
 import json
 import morecantile
+import numpy as np
 import os
 import rasterio
 import requests

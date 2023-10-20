@@ -7,23 +7,24 @@ import time
 import torch
 
 from app.lib.downloader import Downloader
-
 from app.lib.infer import Infer
 from app.lib.post_process import PostProcess
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
-from starlette.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-
-from rio_cogeo.cogeo import cog_translate
-from rio_cogeo.profiles import cog_profiles
-from rasterio.merge import merge
-from rasterio.io import MemoryFile
 
 from huggingface_hub import hf_hub_download
 
 from multiprocessing import Pool, cpu_count
+
+from rasterio.io import MemoryFile
+from rasterio.merge import merge
+
+from rio_cogeo.cogeo import cog_translate
+from rio_cogeo.profiles import cog_profiles
+
+from starlette.middleware.cors import CORSMiddleware
 
 app = FastAPI()
 
