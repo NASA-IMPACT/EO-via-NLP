@@ -24,6 +24,7 @@ from rasterio.merge import merge
 from rio_cogeo.cogeo import cog_translate
 from rio_cogeo.profiles import cog_profiles
 
+from skimage.morphology import disk, binary_closing
 from starlette.middleware.cors import CORSMiddleware
 
 app = FastAPI()
@@ -54,6 +55,9 @@ MODEL_CONFIGS = {
 }
 
 BUCKET_NAME = 'hls-foundation-predictions'
+
+with open('../data/preloaded_events.json') as preloaded:
+    PRELOADED_EVENTS = json.load(preloaded)
 
 
 def update_config(config, model_path):
@@ -148,9 +152,7 @@ async def process_nlp(request: Request):
 
 @app.get('/preloaded_events')
 def preloaded_events():
-    with open('../data/preloaded_events.json') as preloaded:
-        preloaded_events = json.load(preloaded)
-    return JSONResponse({'events': preloaded_events})
+    return JSONResponse({'events': PRELOADED_EVENTS})
 
 
 @app.post(os.environ['AIP_PREDICT_ROUTE'])
@@ -181,30 +183,35 @@ async def infer_from_model(request: Request):
     mosaic = []
     s3_link = ''
     if all_tiles:
-        results = infer.infer(all_tiles)
-        transforms = list()
-        memory_files = list()
-        del infer
-        torch.cuda.empty_cache()
-        for index, tile in enumerate(all_tiles):
-            with rasterio.open(tile) as raster:
-                # transforms.append(raster.transform)
-                profile = raster.profile
-            memfile = MemoryFile()
-            profile.update({'count': 1, 'dtype': 'float32'})
-            with memfile.open(**profile) as memoryfile:
-                memoryfile.write(results[index], 1)
-            memory_files.append(memfile.open())
+        try:
+            results = infer.infer(all_tiles)
+            transforms = list()
+            memory_files = list()
+            del infer
+            torch.cuda.empty_cache()
+            for index, tile in enumerate(all_tiles):
+                with rasterio.open(tile) as raster:
+                    profile = raster.profile
+                memfile = MemoryFile()
+                profile.update({'count': 1, 'dtype': 'float32'})
+                with memfile.open(**profile) as memoryfile:
+                    memoryfile.write(results[index], 1)
+                memory_files.append(memfile.open())
 
-        mosaic, transform = merge(memory_files)
-        [memfile.close() for memfile in memory_files]
-        prediction_filename = f"{start_time}-predictions.tif"
-        s3_link = save_cog(mosaic, raster.meta.copy(), transform, prediction_filename)
-        geojson = post_process(mosaic[0], transform)
+            mosaic, transform = merge(memory_files)
+            mosaic[0] = binary_closing(mosaic[0], disk(6))
+            [memfile.close() for memfile in memory_files]
+            prediction_filename = f"{start_time}-predictions.tif"
+            s3_link = save_cog(mosaic, raster.meta.copy(), transform, prediction_filename)
+            geojson = post_process(mosaic[0], transform)
 
-        for geometry in geojson:
-            updated_geometry = PostProcess.convert_geojson(geometry)
-            geojson_list.append(updated_geometry)
+            for geometry in geojson:
+                updated_geometry = PostProcess.convert_geojson(geometry)
+                geojson_list.append(updated_geometry)
+        except:
+            del infer
+            print('!!! infer error', instances)
+            torch.cuda.empty_cache()
         print("!!! Infer Time:", time.time() - start_time)
     gc.collect()
 
