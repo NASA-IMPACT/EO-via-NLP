@@ -55609,6 +55609,7 @@
     },
     {
         "event_name": "Maui Burn Scars",
+        "event_type": "burn_scars",
         "cog": "s3://hls-foundation-predictions/1698085349.3198104-predictions.tif",
         "bounding_box":
         [
@@ -64577,6 +64578,7 @@
         ],
         "cog": "s3://hls-foundation-predictions/1698088467.8691506-predictions.tif",
         "date": "2023-06-01",
+        "event_type": "burn_scars",
         "geojson": {
             "type": "FeatureCollection",
             "features": [
