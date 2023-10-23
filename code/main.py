@@ -182,10 +182,10 @@ async def infer_from_model(request: Request):
     s3_link = ''
     if all_tiles:
         results = infer.infer(all_tiles)
-
         transforms = list()
         memory_files = list()
-
+        del infer
+        torch.cuda.empty_cache()
         for index, tile in enumerate(all_tiles):
             with rasterio.open(tile) as raster:
                 # transforms.append(raster.transform)
@@ -206,10 +206,7 @@ async def infer_from_model(request: Request):
             updated_geometry = PostProcess.convert_geojson(geometry)
             geojson_list.append(updated_geometry)
         print("!!! Infer Time:", time.time() - start_time)
-
-    del infer
     gc.collect()
-    torch.cuda.empty_cache()
 
     final_geojson = {
         'predictions': [{'type': 'FeatureCollection', 'features': geojson_list}],
