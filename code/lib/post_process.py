@@ -8,13 +8,15 @@ from geojson import Feature, Polygon
 from PIL import Image, ImageDraw
 from rasterio.crs import CRS
 from scipy.interpolate import splprep, splev
+from skimage.morphology import disk, binary_closing
 from shapely import geometry
 
 
 AREA_THRESHOLD = 0.05
 MIN_POINTS = 3
-PREDICT_THRESHOLD = 0.85
-BLUR_FACTOR = (15, 15)
+PREDICT_THRESHOLD = 0.5
+CONTOUR_AREA_THRESHOLD = 400
+BLUR_FACTOR = (10, 10)
 BLUR_THRESHOLD = 127
 
 
@@ -29,6 +31,7 @@ class PostProcess:
     def prepare_contours(cls, predictions):
         bitmap = (predictions > PREDICT_THRESHOLD).astype(dtype="uint8") * 255
         img_blurred = cv2.blur(bitmap, BLUR_FACTOR)
+        # img_blurred = binary_closing(bitmap, disk(6))
         thresholded_img = (img_blurred > BLUR_THRESHOLD).astype(dtype="uint8") * 255
         contours, _ = cv2.findContours(
             np.asarray(thresholded_img, dtype="uint8"),
@@ -43,12 +46,16 @@ class PostProcess:
         for contour in contours:
             length = len(contour)
             if length > MIN_POINTS:
+                if cv2.contourArea(contour) < CONTOUR_AREA_THRESHOLD:
+                    continue
                 y, x = contour.T
                 x = x.tolist()[0]
                 y = y.tolist()[0]
-                knots_vector, params = splprep([x, y], s=3.0, quiet=1)
-                new_params = np.linspace(params.min(), params.max(), 25)
-                x_new, y_new = splev(new_params, knots_vector, der=0, ext=3)
+                # knots_vector, params = splprep([x, y], s=1.0, quiet=1, per=1)
+                # new_params = np.linspace(params.min(), params.max(), 25)
+                # x_new, y_new = splev(new_params, knots_vector, der=0)
+                x_new = x
+                y_new = y
                 res_array = list()
                 # calculate score here
                 new_polygon = list()
