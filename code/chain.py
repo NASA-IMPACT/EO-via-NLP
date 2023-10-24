@@ -86,11 +86,10 @@ class DialogParser:
 
     def __init__(
         self,
-        llm,
         parser_prompt: Optional[str] = None,
         restructure_prompt: Optional[str] = None,
     ) -> None:
-        self.llm = llm
+        self.llm = ChatOpenAI(temperature=0.1, cache=False)
         self.parser_prompt = parser_prompt or DialogParser.PARSER_PROMPT
         self.restructure_prompt = restructure_prompt = DialogParser.RESTRUCTURE_PROMPT
 
