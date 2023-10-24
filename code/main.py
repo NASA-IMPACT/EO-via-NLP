@@ -157,14 +157,7 @@ async def search(request: Request):
     if error := response.get('error'):
         return_json = {'error': error, 'status_code': 422}
     else:
-        request_body = {
-            'date': response['date'],
-            'bounding_box': response['bounding_box'],
-            'model_id': response['event_type'],
-        }
-        return_json = requests.post(
-            PREDICT_URL, headers={'Content-Type': 'application/json'}, data=json.dumps(request_body)
-        )
+        return_json = infer(response['date'], response['bounding_box'], response['event_type'])
     return JSONResponse(return_json)
 
 
@@ -180,7 +173,11 @@ async def infer_from_model(request: Request):
     model_id = instances['model_id']
     infer_date = instances['date']
     bounding_box = instances['bounding_box']
+    final_geojson = infer(model_id, infer_date, bounding_box)
+    return JSONResponse(content=jsonable_encoder(final_geojson))
 
+
+def infer(model_id, infer_date, bounding_box):
     if model_id not in MODELS:
         response = {'statusCode': 422}
         return JSONResponse(content=jsonable_encoder(response))
@@ -228,13 +225,12 @@ async def infer_from_model(request: Request):
                 geojson_list.append(updated_geometry)
         except:
             del infer
-            print('!!! infer error', instances)
+            print('!!! infer error', infer_date, model_id, bounding_box)
             torch.cuda.empty_cache()
         print("!!! Infer Time:", time.time() - start_time)
     gc.collect()
 
-    final_geojson = {
+    return {
         'predictions': {'type': 'FeatureCollection', 'features': geojson_list},
         's3_link': s3_link,
     }
-    return JSONResponse(content=jsonable_encoder(final_geojson))
