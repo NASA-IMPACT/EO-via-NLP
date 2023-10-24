@@ -31,7 +31,7 @@ class DialogParser:
         There are 3 parameter values (named entitites) that need to be understood and parsed from the text.
 
         Parameters:
-            Area: This is the location name. If not provided, the area will be entire world.
+            Area: This is the location name.
             Date: This is the date in the format YYYY-MM-DD for which forest data has to be fetched. This can be a single value or list of data based on user input texts.
             Event Type: This is the number of days for which data is fetched. Its value strictly ranges from 1 to 10.
             Error: This is the message filled if area, event, or date are not discernable from the message.
@@ -134,10 +134,3 @@ class DialogParser:
                 bounds["lng"] + THRESHOLD,
                 bounds["lng"] + THRESHOLD,
             ]
-
-
-llm = ChatOpenAI(temperature=0.1, cache=False)
-parser = DialogParser(llm)
-query = "flood at maui"
-print(query)
-print(parser.parse(query))
