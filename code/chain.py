@@ -130,5 +130,5 @@ class DialogParser:
                 bounds["lng"] - THRESHOLD,
                 bounds["lat"] - THRESHOLD,
                 bounds["lng"] + THRESHOLD,
-                bounds["lng"] + THRESHOLD,
+                bounds["lat"] + THRESHOLD,
             ]
