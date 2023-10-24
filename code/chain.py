@@ -7,7 +7,6 @@ import os
 import pandas as pd
 import posixpath
 import requests
-import seaborn as sns
 import time
 
 from datetime import datetime
