@@ -57,6 +57,9 @@ MODEL_CONFIGS = {
 
 BUCKET_NAME = 'hls-foundation-predictions'
 
+PREDICT_URL = f"https://infer.hls-fm-backend.nasa-impact.net/{os.environ['AIP_PREDICT_ROUTE']}"
+
+
 with open('../data/preloaded_events.json') as preloaded:
     PRELOADED_EVENTS = json.load(preloaded)
 
@@ -149,7 +152,20 @@ def list_models():
 async def search(request: Request):
     body = await request.json()
     parser = DialogParser()
-    return JSONResponse(parser.parse(body['query']))
+    response = parser.parse(body['query'])
+    return_json = {}
+    if error := response.get('error'):
+        return_json = {'error': error, 'status_code': 422}
+    else:
+        request_body = {
+            'date': response['date'],
+            'bounding_box': response['bounding_box'],
+            'model_id': response['event_type'],
+        }
+        return_json = requests.post(
+            PREDICT_URL, headers={'Content-Type': 'application/json'}, data=json.dumps(request_body)
+        )
+    return JSONResponse(return_json)
 
 
 @app.get('/preloaded_events')
