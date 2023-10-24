@@ -6,6 +6,7 @@ import rasterio
 import time
 import torch
 
+from app.chain import DialogParser
 from app.lib.downloader import Downloader
 from app.lib.infer import Infer
 from app.lib.post_process import PostProcess
@@ -145,9 +146,10 @@ def list_models():
 
 
 @app.post('/search')
-async def process_nlp(request: Request):
+async def search(request: Request):
     body = await request.json()
-    print("hello world", body)
+    parser = DialogParser()
+    return JSONResponse(parser.parse(body['query']))
 
 
 @app.get('/preloaded_events')
