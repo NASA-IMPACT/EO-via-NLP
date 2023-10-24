@@ -216,7 +216,7 @@ async def infer_from_model(request: Request):
     gc.collect()
 
     final_geojson = {
-        'predictions': [{'type': 'FeatureCollection', 'features': geojson_list}],
+        'predictions': {'type': 'FeatureCollection', 'features': geojson_list},
         's3_link': s3_link,
     }
     return JSONResponse(content=jsonable_encoder(final_geojson))
