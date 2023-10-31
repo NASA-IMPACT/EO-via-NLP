@@ -180,7 +180,12 @@ async def search(request: Request):
         return_json = {'error': response.get('error'), 'statusCode': 422}
     else:
         return_json = infer(response['event_type'], response['date'], response['bounding_box'])
-        return_json['query'] = {'area': response['area'], 'model_id': response['event_type'], 'date': response['date'],'bounding_box': response['bounding_box']}
+        return_json['query'] = {
+            'area': response['area'],
+            'model_id': response['event_type'],
+            'date': response['date'],
+            'bounding_box': response['bounding_box'],
+        }
     return JSONResponse(content=jsonable_encoder(return_json))
 
 
@@ -243,9 +248,10 @@ def infer(model_id, infer_date, bounding_box, background_tasks):
             [memfile.close() for memfile in memory_files]
             prediction_filename = f"{start_time}-predictions.tif"
 
-            s3_link = background_tasks.add_task(
+            background_tasks.add_task(
                 save_cog, mosaic, raster.meta.copy(), transform, prediction_filename
             )
+            s3_link = f"s3://{BUCKET_NAME}/{prediction_filename}"
             geojson = post_process(mosaic[0], transform, bounding_box)
 
             for geometry in geojson:
