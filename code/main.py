@@ -1,17 +1,20 @@
 import boto3
 import gc
+import geopandas as gpd
+import json
 import json
 import os
 import rasterio
 import time
 import torch
 
+
 from app.chain import DialogParser
 from app.lib.downloader import Downloader
 from app.lib.infer import Infer
 from app.lib.post_process import PostProcess
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, BackgroundTasks
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import JSONResponse
 
@@ -24,6 +27,8 @@ from rasterio.merge import merge
 
 from rio_cogeo.cogeo import cog_translate
 from rio_cogeo.profiles import cog_profiles
+
+from shapely.geometry import shape
 
 from skimage.morphology import disk, binary_closing
 from starlette.middleware.cors import CORSMiddleware
@@ -57,8 +62,6 @@ MODEL_CONFIGS = {
 
 BUCKET_NAME = 'hls-foundation-predictions'
 
-PREDICT_URL = f"https://infer.hls-fm-backend.nasa-impact.net/{os.environ['AIP_PREDICT_ROUTE']}"
-
 
 with open('../data/preloaded_events.json') as preloaded:
     PRELOADED_EVENTS = json.load(preloaded)
@@ -69,7 +72,6 @@ def update_config(config, model_path):
         config_details = config_file.read()
         updated_config = config_details.replace('<path to pretrained weights>', model_path)
         updated_config = updated_config.replace('[1, 2, 3, 8, 11, 12]', '[0, 1, 2, 3, 4, 5]')
-
     with open(config, 'w') as config_file:
         config_file.write(updated_config)
 
@@ -130,11 +132,31 @@ def save_cog(mosaic, profile, transform, filename):
     return f"s3://{BUCKET_NAME}/{filename}"
 
 
-def post_process(detections, transform):
+def post_process(detections, transform, bounding_box):
     contours, shape = PostProcess.prepare_contours(detections)
     detections = PostProcess.extract_shapes(detections, contours, transform, shape)
     detections = PostProcess.remove_intersections(detections)
     return PostProcess.convert_to_geojson(detections)
+
+
+def subset_geojson(geojson, bounding_box):
+    geom = [shape(i['geometry']) for i in geojson]
+    geom = gpd.GeoDataFrame({'geometry': geom})
+    bbox = {
+        "type": "Polygon",
+        "coordinates": [
+            [
+                [bounding_box[0], bounding_box[1]],
+                [bounding_box[2], bounding_box[1]],
+                [bounding_box[2], bounding_box[3]],
+                [bounding_box[0], bounding_box[3]],
+                [bounding_box[0], bounding_box[1]],
+            ]
+        ],
+    }
+    bbox = shape(bbox)
+    bbox = gpd.GeoDataFrame({'geometry': [bbox]})
+    return geom.overlaps(bbox, how='intersection').to_json()
 
 
 @app.get(os.environ['AIP_HEALTH_ROUTE'], status_code=200)
@@ -167,7 +189,7 @@ def preloaded_events():
 
 
 @app.post(os.environ['AIP_PREDICT_ROUTE'])
-async def infer_from_model(request: Request):
+async def infer_from_model(request: Request, background_tasks: BackgroundTasks):
     instances = await request.json()
 
     model_id = instances['model_id']
@@ -177,7 +199,7 @@ async def infer_from_model(request: Request):
     return JSONResponse(content=jsonable_encoder(final_geojson))
 
 
-def infer(model_id, infer_date, bounding_box):
+def infer(model_id, infer_date, bounding_box, background_tasks):
     if model_id not in MODELS:
         response = {'statusCode': 422}
         return JSONResponse(content=jsonable_encoder(response))
@@ -185,6 +207,7 @@ def infer(model_id, infer_date, bounding_box):
     all_tiles = list()
     geojson_list = list()
     download_infos = list()
+    geojson = {'type': 'FeatureCollection', 'features': []}
 
     for layer in MODEL_CONFIGS[model_id]['collections']:
         tiles = download_files(infer_date, layer, bounding_box)
@@ -199,6 +222,7 @@ def infer(model_id, infer_date, bounding_box):
     s3_link = ''
     if all_tiles:
         try:
+            torch.cuda.synchronize()
             results = infer.infer(all_tiles)
             transforms = list()
             memory_files = list()
@@ -217,12 +241,16 @@ def infer(model_id, infer_date, bounding_box):
             mosaic[0] = binary_closing(mosaic[0], disk(6))
             [memfile.close() for memfile in memory_files]
             prediction_filename = f"{start_time}-predictions.tif"
-            s3_link = save_cog(mosaic, raster.meta.copy(), transform, prediction_filename)
-            geojson = post_process(mosaic[0], transform)
+
+            s3_link = background_tasks.add_task(
+                save_cog, mosaic, raster.meta.copy(), transform, prediction_filename
+            )
+            geojson = post_process(mosaic[0], transform, bounding_box)
 
             for geometry in geojson:
                 updated_geometry = PostProcess.convert_geojson(geometry)
                 geojson_list.append(updated_geometry)
+            geojson = subset_geojson(geojson_list, bounding_box)
         except:
             del infer
             print('!!! infer error', infer_date, model_id, bounding_box)
@@ -231,6 +259,6 @@ def infer(model_id, infer_date, bounding_box):
     gc.collect()
 
     return {
-        'predictions': {'type': 'FeatureCollection', 'features': geojson_list},
+        'predictions': geojson,
         's3_link': s3_link,
     }
