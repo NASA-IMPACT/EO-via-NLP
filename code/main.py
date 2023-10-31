@@ -156,7 +156,13 @@ def subset_geojson(geojson, bounding_box):
     }
     bbox = shape(bbox)
     bbox = gpd.GeoDataFrame({'geometry': [bbox]})
-    return geom.overlaps(bbox, how='intersection').to_json()
+    return json.loads(geom.overlaps(bbox, how='intersection').to_json())
+
+
+def batch(tiles, spacing=40):
+    length = len(tiles)
+    for tile in range(0, length, spacing):
+        yield tiles[tile : min(tile + spacing, length)]
 
 
 @app.get(os.environ['AIP_HEALTH_ROUTE'], status_code=200)
@@ -171,7 +177,7 @@ def list_models():
 
 
 @app.post('/search')
-async def search(request: Request):
+async def search(request: Request, background_tasks: BackgroundTasks):
     body = await request.json()
     parser = DialogParser()
     response = parser.parse(body['query'])
@@ -179,7 +185,9 @@ async def search(request: Request):
     if response.get('error'):
         return_json = {'error': response.get('error'), 'statusCode': 422}
     else:
-        return_json = infer(response['event_type'], response['date'], response['bounding_box'])
+        return_json = infer(
+            response['event_type'], response['date'], response['bounding_box'], background_tasks
+        )
         return_json['query'] = {
             'area': response['area'],
             'model_id': response['event_type'],
@@ -229,7 +237,9 @@ def infer(model_id, infer_date, bounding_box, background_tasks):
     if all_tiles:
         try:
             torch.cuda.synchronize()
-            results = infer.infer(all_tiles)
+            results = list()
+            for tiles in batch(all_tiles):
+                results.extend(infer.infer(tiles))
             transforms = list()
             memory_files = list()
             del infer
@@ -259,7 +269,6 @@ def infer(model_id, infer_date, bounding_box, background_tasks):
                 geojson_list.append(updated_geometry)
             geojson = subset_geojson(geojson_list, bounding_box)
         except:
-            del infer
             print('!!! infer error', infer_date, model_id, bounding_box)
             torch.cuda.empty_cache()
         print("!!! Infer Time:", time.time() - start_time)
