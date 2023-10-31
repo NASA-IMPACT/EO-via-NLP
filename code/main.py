@@ -209,7 +209,7 @@ async def infer_from_model(request: Request, background_tasks: BackgroundTasks):
     model_id = instances['model_id']
     infer_date = instances['date']
     bounding_box = instances['bounding_box']
-    final_geojson = infer(model_id, infer_date, bounding_box)
+    final_geojson = infer(model_id, infer_date, bounding_box, background_tasks)
     return JSONResponse(content=jsonable_encoder(final_geojson))
 
 
