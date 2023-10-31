@@ -55,6 +55,7 @@ class Downloader:
             raster_file = rasterio.open(filename)
             profile = raster_file.profile
             profile['dtype'] = 'float32'
+            profile['count'] = profile['count'] - 1
             with rasterio.open(filename.replace('.tif', '_scaled.tif'), 'w', **profile) as scaled:
                 for band in range(profile['count']):
                     index = band + 1
@@ -80,8 +81,8 @@ class Downloader:
         x_tiles, y_tiles = self.tile_indices(bounding_box)
         downloaded_files = list()
         tile_infos = list()
-        for x_index in range(x_tiles[0], x_tiles[1]):
-            for y_index in range(y_tiles[0], y_tiles[1]):
+        for x_index in range(x_tiles[0], x_tiles[1] + 1):
+            for y_index in range(y_tiles[0], y_tiles[1] + 1):
                 self.mkdir(f"{DOWNLOAD_FOLDER}/{self.layer}")
                 filename = f"{DOWNLOAD_FOLDER}/{self.layer}/{self.date}-{x_index}-{y_index}.tif"
                 tile_infos.append((x_index, y_index, filename))
