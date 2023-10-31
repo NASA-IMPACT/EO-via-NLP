@@ -132,7 +132,7 @@ def save_cog(mosaic, profile, transform, filename):
     return f"s3://{BUCKET_NAME}/{filename}"
 
 
-def post_process(detections, transform, bounding_box):
+def post_process(detections, transform):
     contours, shape = PostProcess.prepare_contours(detections)
     detections = PostProcess.extract_shapes(detections, contours, transform, shape)
     detections = PostProcess.remove_intersections(detections)
@@ -262,7 +262,7 @@ def infer(model_id, infer_date, bounding_box, background_tasks):
                 save_cog, mosaic, raster.meta.copy(), transform, prediction_filename
             )
             s3_link = f"s3://{BUCKET_NAME}/{prediction_filename}"
-            geojson = post_process(mosaic[0], transform, bounding_box)
+            geojson = post_process(mosaic[0], transform)
 
             for geometry in geojson:
                 updated_geometry = PostProcess.convert_geojson(geometry)
