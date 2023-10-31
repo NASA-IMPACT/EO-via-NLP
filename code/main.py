@@ -176,11 +176,12 @@ async def search(request: Request):
     parser = DialogParser()
     response = parser.parse(body['query'])
     return_json = {}
-    if error := response.get('error'):
-        return_json = {'error': error, 'status_code': 422}
+    if response.get('error'):
+        return_json = {'error': response.get('error'), 'statusCode': 422}
     else:
-        return_json = infer(response['date'], response['bounding_box'], response['event_type'])
-    return JSONResponse(return_json)
+        return_json = infer(response['event_type'], response['date'], response['bounding_box'])
+        return_json['query'] = {'area': response['area'], 'model_id': response['event_type'], 'date': response['date'],'bounding_box': response['bounding_box']}
+    return JSONResponse(content=jsonable_encoder(return_json))
 
 
 @app.get('/preloaded_events')
