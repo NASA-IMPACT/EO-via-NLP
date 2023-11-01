@@ -268,8 +268,8 @@ def infer(model_id, infer_date, bounding_box, background_tasks):
                 updated_geometry = PostProcess.convert_geojson(geometry)
                 geojson_list.append(updated_geometry)
             geojson = subset_geojson(geojson_list, bounding_box)
-        except:
-            print('!!! infer error', infer_date, model_id, bounding_box)
+        except Exception as e:
+            print('!!! infer error', infer_date, model_id, bounding_box, e)
             torch.cuda.empty_cache()
         print("!!! Infer Time:", time.time() - start_time)
     gc.collect()
