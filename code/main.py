@@ -156,7 +156,7 @@ def subset_geojson(geojson, bounding_box):
     }
     bbox = shape(bbox)
     bbox = gpd.GeoDataFrame({'geometry': [bbox]})
-    return json.loads(geom.overlaps(bbox, how='intersection').to_json())
+    return json.loads(geom.overlay(bbox, how='intersection').to_json())
 
 
 def batch(tiles, spacing=40):
