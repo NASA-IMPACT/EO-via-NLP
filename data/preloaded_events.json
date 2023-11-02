@@ -69610,7 +69610,7 @@
     }
   },
   {
-    "event_name": "Vermont",
+    "event_name": "Montpelier, VT",
     "bounding_box": [-72.6919, 44.2235, -72.5592, 44.3562],
     "cog": "s3://hls-foundation-predictions/1698870380.3074646-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/vt-flood.jpeg",
