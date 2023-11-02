@@ -1,6 +1,6 @@
 [
   {
-    "event_name": "Libya Flood",
+    "event_name": "Libya",
     "cog": "s3://hls-foundation-predictions/1698088304.3039632-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/libya-flood.jpeg",
     "event_type": "flood",
@@ -14905,7 +14905,7 @@
     }
   },
   {
-    "event_name": "Maui Burn Scars",
+    "event_name": "Maui",
     "event_type": "burn_scars",
     "cog": "s3://hls-foundation-predictions/1698085349.3198104-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/maui-burn-scars.jpeg",
@@ -17400,7 +17400,7 @@
     }
   },
   {
-    "event_name": "Sikanni Chief Canyon Burn Scars",
+    "event_name": "Sikanni Chief Canyon",
     "bounding_box": [
       -122.16760492389952, 57.510583821616166, -121.56679816378427,
       57.83569304658934
@@ -37274,7 +37274,7 @@
     }
   },
   {
-    "event_name": "California Floods",
+    "event_name": "California",
     "bounding_box": [-121.9768, 38.225, -121.4673, 38.8918],
     "cog": "s3://hls-foundation-predictions/1698865009.021993-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/california-flood.jpeg",
@@ -68760,7 +68760,7 @@
     }
   },
   {
-    "event_name": "USMA Flood",
+    "event_name": "USMA",
     "bounding_box": [-74.0031, 41.3703, -73.9189, 41.4544],
     "cog": "s3://hls-foundation-predictions/1698870013.4592378-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/usma-flood.jpeg",
@@ -69610,7 +69610,7 @@
     }
   },
   {
-    "event_name": "VT Flood",
+    "event_name": "VT",
     "bounding_box": [-72.6919, 44.2235, -72.5592, 44.3562],
     "cog": "s3://hls-foundation-predictions/1698870380.3074646-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/vt-flood.jpeg",
@@ -70438,7 +70438,7 @@
     }
   },
   {
-    "event_name": "Boulder fires",
+    "event_name": "Boulder",
     "bounding_box": [-105.2519, 39.8833, -105.1118, 40.0171],
     "cog": "s3://hls-foundation-predictions/1698870590.1194048-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/boulder-burn-scars.jpeg",
@@ -71590,7 +71590,7 @@
     }
   },
   {
-    "event_name": "Flagstaff Burn Scars",
+    "event_name": "Flagstaff",
     "bounding_box": [-111.7015, 35.2645, -111.5465, 35.4207],
     "cog": "s3://hls-foundation-predictions/1698870720.3343701-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/flagstaff-burn-scars.jpeg",
@@ -73819,7 +73819,7 @@
     }
   },
   {
-    "event_name": "Greece fires",
+    "event_name": "Greece",
     "bounding_box": [23.0403, 37.8131, 23.6123, 38.3895],
     "cog": "s3://hls-foundation-predictions/1698870884.338526-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/greece-fires.jpeg",
