@@ -68760,7 +68760,7 @@
     }
   },
   {
-    "event_name": "USMA",
+    "event_name": "West Point (USMA)",
     "bounding_box": [-74.0031, 41.3703, -73.9189, 41.4544],
     "cog": "s3://hls-foundation-predictions/1698870013.4592378-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/usma-flood.jpeg",
@@ -69610,7 +69610,7 @@
     }
   },
   {
-    "event_name": "VT",
+    "event_name": "Vermont",
     "bounding_box": [-72.6919, 44.2235, -72.5592, 44.3562],
     "cog": "s3://hls-foundation-predictions/1698870380.3074646-predictions.tif",
     "thumbnail": "https://hls-foundation-predictions.s3.us-west-2.amazonaws.com/thumbnails/vt-flood.jpeg",
