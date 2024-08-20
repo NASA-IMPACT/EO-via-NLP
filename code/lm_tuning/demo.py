@@ -15,7 +15,7 @@ class query_to_json(dspy.Signature):
     Parameters:
         area: This is the name of a physical location anywhere on earth.
         date: This is the date in the format YYYY-MM-DD for the data to be fetched. This can be a single value or a list based on the user query.
-        event_type: either "burn_scars" or "flood". If it is anything else, don't include it.
+        event_type: either "burn_scars" or "flood" or "crops". If it is anything else, don't include it.
         error: If area, event_type, or date are not discernable from the user query, a message is provided here.
 
     Your task is to create one json mapping from the user query into these 3 parameters, the "area", "date", and "event_type". 
