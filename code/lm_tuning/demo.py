@@ -1,0 +1,57 @@
+"""
+Main components of the notebooks/dspy-getting-started.py
+"""
+import dspy
+
+from data_utils import load_examples
+
+
+class query_to_json(dspy.Signature):
+    """
+    You are an expert in translating user queries, given in natural language, into json API objects.
+    You will be given one user query at a time, and you will create one json mapping at a time.
+    The json mapping will have 4 parameters (keys) with the following definitions.
+
+    Parameters:
+        area: This is the name of a physical location anywhere on earth.
+        date: This is the date in the format YYYY-MM-DD for the data to be fetched. This can be a single value or a list based on the user query.
+        event_type: either "burn_scars" or "flood". If it is anything else, don't include it.
+        error: If area, event_type, or date are not discernable from the user query, a message is provided here.
+
+    Your task is to create one json mapping from the user query into these 3 parameters, the "area", "date", and "event_type". 
+    If you cannot determine the location or event type or date, add a message as the value for the "error" key in the output.
+
+    Strictly output json only. Do not include any additional notes and comments.
+    
+    If you cannot prepare the json, respond with a json in the following format:
+        'error': <reason for error>
+    """
+    user_query = dspy.InputField()
+    json_mapping = dspy.OutputField()
+
+
+def configure_lm():
+    # TODO try catch 
+    from local_config import get_lm
+
+    lm_config = {
+        "model":"meta-llama/Meta-Llama-3.1-405B-Instruct-FP8",
+        "model_type":"text",
+        "temperature": 0.0,
+        "max_tokens": 150,
+        "top_p": 1,
+        "frequency_penalty": 0,
+        "presence_penalty": 0,
+        "n": 1,
+    }
+
+    # passes config above and local secrets to dspy.OpenAI()
+    lm_host = get_lm(**lm_config)
+    dspy.settings.configure(lm=lm_host)
+
+
+configure_lm()
+examples = load_examples()
+program = dspy.Predict(query_to_json)
+print(program(user_query=examples[0].user_query))
+print(f"Golden answer: {examples[0].json_mapping}")
