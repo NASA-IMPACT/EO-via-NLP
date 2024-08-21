@@ -135,7 +135,7 @@ def semantics_score(user_query, pred_json) -> tuple[int, int]:
     return (sum(passes), len(passes))
 
 
-def rule_based_score(prediction):
+def rule_based_score(user_query, prediction):
     """
     Output: (0, 0, None) if prediction.json_mapping is not valid json.
             (<sum of passing checks, total number of checks, <valid json object>) otherwise. 
@@ -149,7 +149,6 @@ def rule_based_score(prediction):
     
     syntax_points, syntax_max = syntactic_score(pred_json)
 
-    user_query = prediction.user_query
     semantics_points, semantics_max = semantics_score(user_query, pred_json)
 
     return ((syntax_points + semantics_points), (syntax_max+semantics_max), pred_json)
@@ -160,7 +159,8 @@ def answer_match(example, prediction, trace=None) -> bool:
     Output: True if example.json_mapping and prediction.json_mapping match.
             False otherwise. 
     """
-    n_passing_checks, total_checks, pred_json = rule_based_score(prediction)
+    user_query = example.user_query
+    n_passing_checks, total_checks, pred_json = rule_based_score(user_query, prediction)
     if n_passing_checks <= 0: return False
 
     answer = json.loads(example.json_mapping)
