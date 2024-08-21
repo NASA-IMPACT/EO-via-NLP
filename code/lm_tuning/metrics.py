@@ -107,6 +107,19 @@ def values_match(source_json, target_json, keys) -> bool:
     Output: True if ALL the (case insensitive) values match between source_json and target_json for the given keys.
             False otherwise.
     """
+    for k in keys:
+        if isinstance(source_json[k], list) and isinstance(target_json[k], list):
+            print(f"answer and prediction values for key {k} are lists. answer={target_json[k]}, prediction={source_json[k]}")
+            return set( source_json[k] ) == set( target_json[k] )
+        elif isinstance(source_json[k], list):
+            print(f"found list in prediction for key {k}: {source_json[k]}")
+            if len(source_json[k]) == 1 and isinstance(source_json[k], str):
+                return (source_json[k] == target_json[k])
+            else: return False
+        elif isinstance(target_json[k], list): 
+            print(f"found list in answer for key {k}: {target_json[k]}") 
+            return False
+    # Otherwise, hopefully everything is a string...
     return all ( [ source_json[k].lower() == target_json[k].lower() for k in keys ] )
 
 
@@ -137,21 +150,26 @@ def semantics_score(user_query, pred_json) -> tuple[int, int]:
 
 def rule_based_score(user_query, prediction):
     """
-    Output: (0, 0, None) if prediction.json_mapping is not valid json.
-            (<sum of passing checks, total number of checks, <valid json object>) otherwise. 
+    Output: (0, 1, None) if prediction.json_mapping is not valid json.
+            (<sum of passing checks>, <total number of checks>, <valid json object>) otherwise. 
     Assumes: user_query and json_mapping are members of prediction.
 
     Note: Does not require labeled data or answers.
     """
     json_valid, pred_json = valid_json(prediction.json_mapping)
     if not json_valid: 
-        return (0, None)
+        return (0, 1, None)
     
     syntax_points, syntax_max = syntactic_score(pred_json)
 
     semantics_points, semantics_max = semantics_score(user_query, pred_json)
 
     return ((syntax_points + semantics_points), (syntax_max+semantics_max), pred_json)
+
+
+def instructions_followed(example, prediction, trace=None):
+    n_passing_checks, total_checks, pred_json = rule_based_score(example.user_query, prediction)
+    return (n_passing_checks > 0)
 
 
 def answer_match(example, prediction, trace=None) -> bool:
