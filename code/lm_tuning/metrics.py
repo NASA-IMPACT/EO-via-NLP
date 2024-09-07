@@ -46,6 +46,7 @@ def valid_event_type(loaded_json) -> bool:
             False otherwise.
     Assumes json is valid.
     """
+    if 'event_type' not in loaded_json.keys(): return False
     event_type_value = loaded_json['event_type']
     return (event_type_value in EVENT_TYPE_VALUES or event_type_value == "")
 
@@ -69,9 +70,10 @@ def consistent_area_value(user_query : str, pred_loaded_json) -> bool:
     
     Note: this implementation simply uses the in operator. More sophisticated methods may be necesary.
     """
+    # TODO in future, re-check whether the user query contains an area that was not captured and return False if so
+    if 'area' not in pred_loaded_json.keys() : return False
     area_value = pred_loaded_json['area']
     if area_value == "" : 
-        # TODO in future, re-check whether the user query contains an area that was not captured and return False if so
         return True
     return ( area_value.upper() in user_query.upper() )
 
@@ -179,14 +181,24 @@ def answer_match(example, prediction, trace=None) -> bool:
     """
     user_query = example.user_query
     n_passing_checks, total_checks, pred_json = rule_based_score(user_query, prediction)
-    if n_passing_checks <= 0: return False
+    if n_passing_checks <= 0: return False # Can't analyze the json
 
     answer = json.loads(example.json_mapping)
     if pred_json == answer: return True
 
     # Do more detailed check 
-    if contains_all_keys_required(pred_json) and contains_all_keys_required(pred_json):
+    if valid_key_names(pred_json) and contains_all_keys_required(pred_json):
         return values_match(pred_json, answer, JSON_API_KEYS_REQUIRED)
+    
+    return False
+
+
+def truncated_answer_match(example, prediction, trace=None) -> bool:
+    from copy import deepcopy, copy
+    # truncate prediction
+    pred = copy(prediction)
+    pred.json_mapping = prediction.json_mapping.splitlines()[0]
+    return answer_match(example, pred, trace=trace)
 
 
 if __name__ == "__main__":
