@@ -25,7 +25,7 @@ class QueryJsonDataset(Dataset):
         sum_split_sizes = (train_size + dev_size + test_size) 
         assert (sum_split_sizes <= len(dataset)), f"sum of split sizes requested ({sum_split_sizes}) exceeds data set size ({len(dataset)})."
 
-        super().__init__(train_seed, train_size, dev_size, test_size, input_keys)
+        super().__init__(train_seed=train_seed, train_size=train_size, eval_seed=eval_seed, dev_size=dev_size, test_size=test_size, input_keys=input_keys)
 
         sidx = 0
 
