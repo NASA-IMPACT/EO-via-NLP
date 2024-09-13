@@ -3,3 +3,6 @@
 dspy-ai>=2.4
 # General
 python-dotenv>=1.0
+# Baseline evaluation
+langchain
+langchain-openai
