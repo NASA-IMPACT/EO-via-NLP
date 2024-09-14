@@ -111,15 +111,12 @@ def values_match(source_json, target_json, keys) -> bool:
     """
     for k in keys:
         if isinstance(source_json[k], list) and isinstance(target_json[k], list):
-            print(f"answer and prediction values for key {k} are lists. answer={target_json[k]}, prediction={source_json[k]}")
             return set( source_json[k] ) == set( target_json[k] )
         elif isinstance(source_json[k], list):
-            print(f"found list in prediction for key {k}: {source_json[k]}")
             if len(source_json[k]) == 1 and isinstance(source_json[k], str):
                 return (source_json[k] == target_json[k])
             else: return False
         elif isinstance(target_json[k], list): 
-            print(f"found list in answer for key {k}: {target_json[k]}") 
             return False
     # Otherwise, hopefully everything is a string...
     return all ( [ source_json[k].lower() == target_json[k].lower() for k in keys ] )
