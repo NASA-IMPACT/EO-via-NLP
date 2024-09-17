@@ -127,26 +127,28 @@ def values_match(predicted_json, answer_json, keys) -> bool:
     return all(results)
 
 
-def date_values_captured(predicted_json, answer_json, keys) -> bool:
+def date_values_captured(predicted_json, answer_json) -> bool:
     """
     TODO: Relaxed version of values_match for processing dates individually or as lists.
     """
-    results = []
-    for k in keys:
-        if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
-            results.append( predicted_json[k].lower() == answer_json[k].lower() )
-        elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
-            results.append( set( predicted_json[k] ) == set( answer_json[k] ) )
-        elif isinstance(predicted_json[k], list): # answer is not a list
-            if len(predicted_json[k]) == 1:
-                if isinstance(predicted_json[k][0], str):
-                    results.append( (predicted_json[k][0] == answer_json[k]) )
-                else: return False # Quit early on handling nested lists
-            else: return False  # Quit early on handling longer or empty lists
-        elif isinstance(answer_json[k], list): 
-            return False # the answer is a list but the prediction is not...
-    
-    return all(results)
+    k=consts.ApiKeyNames.DATE
+    if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
+        return ( predicted_json[k].lower() == answer_json[k].lower() )
+        # TODO or month and year match, not necessarily day 
+    elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
+        # TODO dates in the answer list are contained in the prediction list
+        return ( set( predicted_json[k] ) == set( answer_json[k] ) )
+    elif isinstance(predicted_json[k], list): # answer is not a list
+        # TODO dates in the answer list are contained in the prediction list
+        if len(predicted_json[k]) == 1:
+            if isinstance(predicted_json[k][0], str):
+               return (predicted_json[k][0] == answer_json[k]) 
+            else: return False # Quit early on handling nested lists
+        else: return False  # Quit early on handling longer or empty lists
+    elif isinstance(answer_json[k], list): 
+        # TODO allow if prediction date is the start of the answer's list range
+        return False # the answer is a list but the prediction is not...
+    return False
 
 
 def syntactic_score(pred_json) -> tuple[int, int]:
