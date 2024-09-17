@@ -12,6 +12,16 @@ def load_examples():
     return examples
 
 
+def load_examples_for_consistency():
+    from data_utils.gold_prompts import promptlist
+    from data_utils.gold_answers import answerlist
+    examples = []
+    for prompt,answer in zip(promptlist, answerlist):
+        e = dspy.Example(user_query=prompt, response=answer, consistent='True').with_inputs("user_query", "response")
+        examples.append(e)
+    return examples
+
+
 class QueryJsonDataset(Dataset):
     def __init__(self, train_seed=0, train_ratio=None, eval_seed=0, dev_ratio=None, test_ratio=None):
         input_keys=["user_query"] 
