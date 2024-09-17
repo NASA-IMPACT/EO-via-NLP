@@ -1,11 +1,11 @@
 import json 
 
+import constants as consts
 
-# TODO move to a better location for constants
-# TODO refactor the code to define and reference each string from one location
+# TODO refactor the code to define and reference each string from one location. See constants.py
 JSON_API_KEYS_REQUIRED=['area', 'date', 'event_type']
 JSON_API_KEY_NAMES=['area', 'date', 'event_type', 'error']
-EVENT_TYPE_VALUES=['crops', 'flood', 'burn_scars']
+EVENT_TYPE_VALUES=['flood', 'burn_scars'] #'crops', # processing crop images is not yet supported. Queries should result in errors.
 
 
 def valid_json(pred_json_str : str):
@@ -104,22 +104,49 @@ def consistent_date_value(user_query : str, pred_loaded_json) -> bool:
     raise NotImplementedError
 
 
-def values_match(source_json, target_json, keys) -> bool:
+def values_match(predicted_json, answer_json, keys) -> bool:
     """
     Output: True if ALL the (case insensitive) values match between source_json and target_json for the given keys.
             False otherwise.
     """
+    results = []
     for k in keys:
-        if isinstance(source_json[k], list) and isinstance(target_json[k], list):
-            return set( source_json[k] ) == set( target_json[k] )
-        elif isinstance(source_json[k], list):
-            if len(source_json[k]) == 1 and isinstance(source_json[k], str):
-                return (source_json[k] == target_json[k])
-            else: return False
-        elif isinstance(target_json[k], list): 
-            return False
-    # Otherwise, hopefully everything is a string...
-    return all ( [ source_json[k].lower() == target_json[k].lower() for k in keys ] )
+        if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
+            results.append( predicted_json[k].lower() == answer_json[k].lower() )
+        elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
+            results.append( set( predicted_json[k] ) == set( answer_json[k] ) )
+        elif isinstance(predicted_json[k], list): # answer is not a list
+            if len(predicted_json[k]) == 1:
+                if isinstance(predicted_json[k][0], str):
+                    results.append( (predicted_json[k][0] == answer_json[k]) )
+                else: return False # Quit early on handling nested lists
+            else: return False  # Quit early on handling longer or empty lists
+        elif isinstance(answer_json[k], list): 
+            return False # the answer is a list but the prediction is not...
+    
+    return all(results)
+
+
+def date_values_captured(predicted_json, answer_json, keys) -> bool:
+    """
+    TODO: Relaxed version of values_match for processing dates individually or as lists.
+    """
+    results = []
+    for k in keys:
+        if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
+            results.append( predicted_json[k].lower() == answer_json[k].lower() )
+        elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
+            results.append( set( predicted_json[k] ) == set( answer_json[k] ) )
+        elif isinstance(predicted_json[k], list): # answer is not a list
+            if len(predicted_json[k]) == 1:
+                if isinstance(predicted_json[k][0], str):
+                    results.append( (predicted_json[k][0] == answer_json[k]) )
+                else: return False # Quit early on handling nested lists
+            else: return False  # Quit early on handling longer or empty lists
+        elif isinstance(answer_json[k], list): 
+            return False # the answer is a list but the prediction is not...
+    
+    return all(results)
 
 
 def syntactic_score(pred_json) -> tuple[int, int]:
