@@ -64,7 +64,7 @@ class query_to_json(dspy.Signature):
     json_mapping = dspy.OutputField()
 
 
-def configure_lm():
+def configure_lm(max_tokens=150):
     # TODO try catch 
     from local_config import get_lm
 
@@ -72,7 +72,7 @@ def configure_lm():
         "model":"meta-llama/Meta-Llama-3.1-405B-Instruct-FP8",
         "model_type":"text",
         "temperature": 0.0,
-        "max_tokens": 150,
+        "max_tokens": max_tokens,
         "top_p": 1,
         "frequency_penalty": 0,
         "presence_penalty": 0,
