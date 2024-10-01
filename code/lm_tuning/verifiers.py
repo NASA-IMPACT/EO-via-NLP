@@ -37,5 +37,5 @@ def verify_the_verifier(verifier, nexamples=None, nthreads=1):
     if nexamples == None: nexamples = len(ground_truth)
     evaluator = Evaluate(devset=ground_truth[:nexamples], num_threads=nthreads, display_progress=True)
     
-    return evaluator(date_verifier, date_consistency, return_all_scores=True, return_outputs=True)
+    return evaluator(verifier, date_consistency, return_all_scores=True, return_outputs=True)
 
