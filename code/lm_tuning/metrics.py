@@ -1,6 +1,8 @@
 import json 
 
 import constants as consts
+import parsing
+from verifiers import date_verifier_relaxed
 
 # TODO refactor the code to define and reference each string from one location. See constants.py
 JSON_API_KEYS_REQUIRED=['area', 'date', 'event_type']
@@ -94,14 +96,20 @@ def consistent_event_type_value(user_query : str, pred_loaded_json) -> bool:
     return event_type_value in user_query # includes "flood"
 
 
-def consistent_date_value(user_query : str, pred_loaded_json) -> bool:
+def consistent_date_value(example, prediction, trace=None) -> bool:
     """
     Input: original user query string, prediction as loaded json from json.loads
-    Output: whether the predicted date is in the user query
-    
-    This could be done with another LM, simpler NER, ...
+    Output: whether the predicted date is consistent with the user query 
     """
-    raise NotImplementedError
+    content = parsing.truncate_json_mapping(prediction)
+    consistency_result = date_verifier_relaxed(user_query=example.user_query, response=content)
+    result_as_bool = parsing.string_is_true(parsing.truncate(consistency_result.consistent))
+    if not result_as_bool: # TODO find a better way to surface rationale
+        print(f'user query: {example.user_query}')
+        print(f'original response:{prediction}')
+        print(f'truncated (consistency-checked) response: {content}')
+        print (f'consistency result: {consistency_result}')
+    return result_as_bool
 
 
 def values_match(predicted_json, answer_json, keys) -> bool:
@@ -129,26 +137,12 @@ def values_match(predicted_json, answer_json, keys) -> bool:
 
 def date_values_captured(predicted_json, answer_json) -> bool:
     """
-    TODO: Relaxed version of values_match for processing dates individually or as lists.
+    TODO: Relaxed deterministic version of values_match for processing dates individually or as lists.
     """
-    k=consts.ApiKeyNames.DATE
-    if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
-        return ( predicted_json[k].lower() == answer_json[k].lower() )
-        # TODO or month and year match, not necessarily day 
-    elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
-        # TODO dates in the answer list are contained in the prediction list
-        return ( set( predicted_json[k] ) == set( answer_json[k] ) )
-    elif isinstance(predicted_json[k], list): # answer is not a list
-        # TODO dates in the answer list are contained in the prediction list
-        if len(predicted_json[k]) == 1:
-            if isinstance(predicted_json[k][0], str):
-               return (predicted_json[k][0] == answer_json[k]) 
-            else: return False # Quit early on handling nested lists
-        else: return False  # Quit early on handling longer or empty lists
-    elif isinstance(answer_json[k], list): 
-        # TODO allow if prediction date is the start of the answer's list range
-        return False # the answer is a list but the prediction is not...
-    return False
+    # from prediction and answer, extract day, month, year
+    # if either is a list, extract start and end day, month, year...
+    # Replace the following with comparisons of above 
+    raise NotImplementedError
 
 
 def syntactic_score(pred_json) -> tuple[int, int]:
@@ -223,6 +217,7 @@ def truncated_answer_match(example, prediction, trace=None) -> bool:
     from copy import deepcopy, copy
     # truncate prediction
     pred = copy(prediction)
+    #TODO replace with import parsing; parsing.truncate_json_mapping 
     pred.json_mapping = prediction.json_mapping.splitlines()[0]
     return answer_match(example, pred, trace=trace)
 
