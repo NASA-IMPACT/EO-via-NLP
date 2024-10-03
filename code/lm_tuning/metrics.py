@@ -1,4 +1,5 @@
 import json 
+from rapidfuzz.fuzz import ratio as fuzz_ratio
 
 import constants as consts
 import parsing
@@ -10,7 +11,7 @@ JSON_API_KEY_NAMES=['area', 'date', 'event_type', 'error']
 EVENT_TYPE_VALUES=['flood', 'burn_scars'] #'crops', # processing crop images is not yet supported. Queries should result in errors.
 
 
-def valid_json(pred_json_str : str):
+def load_json(pred_json_str : str):
     valid = True
     json_obj = None
     try: 
@@ -18,6 +19,14 @@ def valid_json(pred_json_str : str):
     except json.JSONDecodeError:
         valid = False
     return (valid, json_obj)
+
+
+def json_valid(example, prediction, trace=None) -> bool:
+    """
+    Returns whether prediction.json_mapping can be loaded as json.
+    Wrapper for load_json that can be used with dspy.Evaluate.
+    """
+    return load_json(prediction.json_mapping)[0]
 
 
 def valid_key_names(loaded_json) -> bool:
@@ -70,13 +79,17 @@ def consistent_area_value(user_query : str, pred_loaded_json) -> bool:
     Input: original user query string, prediction as loaded json from json.loads
     Output: whether the user query string contains the predicted value (case-insensitive) 
     
-    Note: this implementation simply uses the in operator. More sophisticated methods may be necesary.
+    Notes: 
+    This implementation simply uses the in operator. Using another LM call, fuzzing, etc. 
+    would improve the implementation. See also key_values_equivalent for evaluation with known answers.
+
+    Can be used with or without ground truth, whereas key_values_equivalent is intended for use with ground truth.
     """
     # TODO in future, re-check whether the user query contains an area that was not captured and return False if so
     if 'area' not in pred_loaded_json.keys() : return False
     area_value = pred_loaded_json['area']
     if area_value == "" : 
-        return True
+        return True #TODO if the query contains an area, this would not be consistent
     return ( area_value.upper() in user_query.upper() )
 
 
@@ -86,8 +99,11 @@ def consistent_event_type_value(user_query : str, pred_loaded_json) -> bool:
     Output: True if a variant of the prediction's event_type value is contained in the input user query.
             False if not or if the event_type key is not in pred_loaded_json.
     
-    Note: this implementation is very simplistic. Using another LM call, fuzzing, more synonyms, etc.
-    would improve the implementation.
+    Notes: 
+    This implementation is very simplistic. Using another LM call, fuzzing, more synonyms, etc.
+    would improve the implementation. See also key_values_equivalent for evaluation with known answers.
+
+    Can be used with or without ground truth, whereas key_values_equivalent is intended for use with ground truth.
     """
     if 'event_type' not in pred_loaded_json.keys(): return False
     event_type_value = pred_loaded_json['event_type']
@@ -112,6 +128,55 @@ def consistent_date_value(example, prediction, trace=None) -> bool:
     return result_as_bool
 
 
+def key_values_equivalent(example, prediction, trace = None, threshold : float = 0.8, key : str = None) -> bool:
+    """
+    Input:
+            key ; one of consts.ApiKeyNames e.g. consts.ApiKeyNames.EVENT_TYPE, consts.ApiKeyNames.AREA
+            threshold ; The minimum similarity required for equivalence, expressed as a float between 0 and 1.
+
+    Output: True if the similarity between the example and prediction with respect to the key is >= threshold.
+            For example, if the threshold is 1.0 (ie 100%), only a (case-insensitive) string match suffices for equivalence.
+            
+            True also if key is not included in the example nor in the prediction json.
+            
+            False otherwise, including if the prediction json is invalid (cannot be loaded as json).
+    
+    Assumptions:
+            * Key values are strings. (Not intended for use with consts.ApiKeyNames.DATE).
+    """
+    valid_json, pred_loaded_json = load_json(prediction)
+    if not valid_json: 
+        return False
+    if key not in example.json_mapping.keys() and key not in pred_loaded_json.keys():
+        return True
+    if key in example.json_mapping.keys() and key in pred_loaded_json.keys():
+        answer = example.json_mapping[key]
+        guess = pred_loaded_json[key]
+        assert isinstance(answer, str), f"Evaluation '{key}' answer is {type(answer)}, not str. answer={answer}"
+        if not isinstance(guess, str): return False
+        if answer.lower() == guess.lower(): # short circuit fuzzing
+            return True
+        elif threshold == 1.0:
+            return False
+        return fuzz_ratio(answer, guess, score_cutoff=threshold) >= threshold
+    return False
+
+
+def value_matches(predicted_json, answer_json, k) -> bool:
+    if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
+        return ( predicted_json[k].lower() == answer_json[k].lower() )
+    elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
+        return ( set( predicted_json[k] ) == set( answer_json[k] ) )
+    elif isinstance(predicted_json[k], list): # answer is not a list
+        if len(predicted_json[k]) == 1:
+            if isinstance(predicted_json[k][0], str):
+                return ( (predicted_json[k][0] == answer_json[k]) )
+            else: return False # Quit early handling nested lists
+        else: return False  # Quit early handling longer or empty lists
+    elif isinstance(answer_json[k], list): 
+        return False # The answer is a list but the prediction is not...
+
+
 def values_match(predicted_json, answer_json, keys) -> bool:
     """
     Output: True if ALL the (case insensitive) values match between source_json and target_json for the given keys.
@@ -119,19 +184,7 @@ def values_match(predicted_json, answer_json, keys) -> bool:
     """
     results = []
     for k in keys:
-        if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
-            results.append( predicted_json[k].lower() == answer_json[k].lower() )
-        elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
-            results.append( set( predicted_json[k] ) == set( answer_json[k] ) )
-        elif isinstance(predicted_json[k], list): # answer is not a list
-            if len(predicted_json[k]) == 1:
-                if isinstance(predicted_json[k][0], str):
-                    results.append( (predicted_json[k][0] == answer_json[k]) )
-                else: return False # Quit early on handling nested lists
-            else: return False  # Quit early on handling longer or empty lists
-        elif isinstance(answer_json[k], list): 
-            return False # the answer is a list but the prediction is not...
-    
+        results.append(value_matches(k))
     return all(results)
 
 
@@ -178,7 +231,7 @@ def rule_based_score(user_query, prediction):
 
     Note: Does not require labeled data or answers.
     """
-    json_valid, pred_json = valid_json(prediction.json_mapping)
+    json_valid, pred_json = load_json(prediction.json_mapping)
     if not json_valid: 
         return (0, 1, None)
     
@@ -220,6 +273,28 @@ def truncated_answer_match(example, prediction, trace=None) -> bool:
     #TODO replace with import parsing; parsing.truncate_json_mapping 
     pred.json_mapping = prediction.json_mapping.splitlines()[0]
     return answer_match(example, pred, trace=trace)
+
+
+def json_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
+    """
+    Wrapper for metrics that require valid loaded json.
+    Examples include: valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_message
+    """
+    assert (metric is not None), "This method should be used with a specific metric. The default None is for dspy compatibility."
+    valid, jsonobj = load_json(prediction.json_mapping)
+    if not valid: return False  
+    return metric(prediction.json_mapping)
+
+
+def consistency_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
+    """
+    Wrapper for metrics that require the user query as well as valid loaded json.
+    Examples include: consistent_event_type, consistent_area_value
+    """
+    assert (metric is not None), "This method should be used with a specific metric. The default None is for dspy compatibility."
+    valid, jsonobj = load_json(prediction.json_mapping)
+    if not valid: return False  
+    return metric(example.user_query, jsonobj)
 
 
 if __name__ == "__main__":
