@@ -5,6 +5,9 @@ import constants as consts
 import parsing
 from verifiers import date_verifier_relaxed
 
+# TODO document :  (consistency_metric_wrapper) consistent_event_type_value, consistent_area_value <-- for evaluation with ground truth, just run key_values_equivalent. These can be used for expanding/checking the ground truth, or for evaluation without ground truth e.g. improving solution.
+# TODO date match : if not fall back to LM. i.e. try deterministic match before using LM verification on date
+# TODO accept /n in json. perhaps operate on \n\n since that's what dspy uses.
 # TODO refactor the code to define and reference each string from one location. See constants.py
 JSON_API_KEYS_REQUIRED=['area', 'date', 'event_type']
 JSON_API_KEY_NAMES=['area', 'date', 'event_type', 'error']
@@ -278,7 +281,7 @@ def truncated_answer_match(example, prediction, trace=None) -> bool:
 def json_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
     """
     Wrapper for metrics that require valid loaded json.
-    Examples include: valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_message
+    Examples include: valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_msg
     """
     assert (metric is not None), "This method should be used with a specific metric. The default None is for dspy compatibility."
     valid, jsonobj = load_json(prediction.json_mapping)
