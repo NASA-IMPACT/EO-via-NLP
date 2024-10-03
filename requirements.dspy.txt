@@ -6,3 +6,5 @@ python-dotenv>=1.0
 # Baseline evaluation
 langchain
 langchain-openai
+# Metrics, similarity vs exact-match 
+rapidfuzz
