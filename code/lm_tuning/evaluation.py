@@ -43,13 +43,14 @@ class GroundTruthEvaluation:
 
     @property
     def all_metrics(self):
-        return [ json_valid, 
-                    partial(json_metric_wrapper, metric=valid_key_names),
-                    partial(json_metric_wrapper, metric=contains_all_keys_required),
-                    partial(json_metric_wrapper, metric=valid_event_type),
-                    partial(json_metric_wrapper, metric=contains_expected_error_msg),
-                    partial(key_values_equivalent, key=consts.ApiKeyNames.AREA, threshold=self.equivalency_threshold),
-                    partial(key_values_equivalent, key=consts.ApiKeyNames.EVENT_TYPE, threshold=self.equivalency_threshold),
+        return [
+                json_valid, 
+                partial(json_metric_wrapper, metric=valid_key_names),
+                partial(json_metric_wrapper, metric=contains_all_keys_required),
+                partial(json_metric_wrapper, metric=valid_event_type),
+                partial(json_metric_wrapper, metric=contains_expected_error_msg),
+                partial(key_values_equivalent, key=consts.ApiKeyNames.AREA, threshold=self.equivalency_threshold),
+                partial(key_values_equivalent, key=consts.ApiKeyNames.EVENT_TYPE, threshold=self.equivalency_threshold),
                 ]
 
     def _evaluate(self, module, metric_func, nthreads, **kwargs):
@@ -60,6 +61,7 @@ class GroundTruthEvaluation:
         
         """
         return self.evaluator(module, metric=metric_func, num_threads=nthreads, return_all_scores=True, return_outputs=True, **kwargs)
+        #return ("stub",'stub','stub')
 
     def run(self, module, metric_funcs, nthreads=1, **kwargs):
         if not isinstance(metric_funcs, list):
