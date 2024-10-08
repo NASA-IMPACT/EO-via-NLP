@@ -1,3 +1,4 @@
+from abc import ABC, abstractmethod
 import json 
 from rapidfuzz.fuzz import ratio as fuzz_ratio
 
@@ -7,7 +8,6 @@ from verifiers import date_verifier_relaxed
 
 # TODO document :  (consistency_metric_wrapper) consistent_event_type_value, consistent_area_value <-- for evaluation with ground truth, just run key_values_equivalent. These can be used for expanding/checking the ground truth, or for evaluation without ground truth e.g. improving solution.
 # TODO date match : if not fall back to LM. i.e. try deterministic match before using LM verification on date
-# TODO accept /n in json. perhaps operate on \n\n since that's what dspy uses.
 
 
 def load_json(pred_json_str : str):
@@ -162,6 +162,9 @@ def key_values_equivalent(example, prediction, trace = None, threshold : float =
 
 
 def value_matches(predicted_json, answer_json, k) -> bool:
+    """
+    Notes: equivalent to key_values_equivalent with threshold=1.0, except lists are handled as well as strings.
+    """
     if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
         return ( predicted_json[k].lower() == answer_json[k].lower() )
     elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
@@ -180,6 +183,8 @@ def values_match(predicted_json, answer_json, keys) -> bool:
     """
     Output: True if ALL the (case insensitive) values match between source_json and target_json for the given keys.
             False otherwise.
+
+    Notes: equivalent to key_values_equivalent with threshold=1.0, except lists are handled as well as strings.
     """
     results = []
     for k in keys:
@@ -215,7 +220,7 @@ def semantics_score(user_query, pred_json) -> tuple[int, int]:
     Output: (sum, max) The sum of all passing syntax checks and the number of checks as a tuple.
     This should not be called if it's not parsable 
     """
-    # consistent_date_value # Not yet implemented
+    # TODO consistent_date_value # Not yet implemented
     passes = [consistent_area_value(user_query, pred_json),
               consistent_event_type_value(user_query, pred_json)]
     
@@ -285,6 +290,17 @@ def json_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
     return metric(prediction.json_mapping)
 
 
+def metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
+    """
+    Wrapper for metrics that require valid loaded json of the prediction and the answer.
+    Examples include: value_matches
+    """
+    assert (metric is not None), "This method should be used with a specific metric. The default None is for dspy compatibility."
+    valid, jsonobj = load_json(prediction.json_mapping)
+    if not valid: return False  
+    return metric(prediction.json_mapping, example.json_mapping)
+
+
 def consistency_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
     """
     Wrapper for metrics that require the user query as well as valid loaded json.
@@ -302,3 +318,34 @@ if __name__ == "__main__":
     all_answers_match = [answer_match(e, e) for e in examples]
     print(f"All answers match: {all(all_answers_match)}") # if False, something is very wrong...
 
+# [
+# json_valid, 
+# partial(json_metric_wrapper, metric=valid_key_names),
+# partial(json_metric_wrapper, metric=contains_all_keys_required),
+# partial(json_metric_wrapper, metric=valid_event_type),
+# partial(json_metric_wrapper, metric=contains_expected_error_msg),
+# partial(key_values_equivalent, key=consts.ApiKeyNames.AREA, threshold=self.equivalency_threshold),
+# partial(key_values_equivalent, key=consts.ApiKeyNames.EVENT_TYPE, threshold=self.equivalency_threshold),
+# partial(metric_wrapper, metric=partial(values_match, k=consts.ApiKeyNames.DATE)),
+# # Checks for consistency with user query are redundant iff (1) equivalency checks above pass and (2) we trust the ground truth answers.
+# partial(consistency_metric_wrapper, metric=consistent_area_value),
+# partial(consistency_metric_wrapper, metric=consistent_event_type_value),
+# consistent_date_value,
+# ]
+
+# TODO finish bundling metrics with name, description, and potentially the latest or all previous results 
+
+class Metric(ABC):
+    name = "abstract_metric"
+    desc = "Abstract Base Class for all Metrics"
+
+    @abstractmethod
+    def metric(self):
+        return None
+
+class DateConsistency(Metric):
+    name = "date_consistency"
+    desc = "Measures whether a generated date (response) is semantically consistent with a given user query."
+
+    def metric(self):
+        return consistent_date_value

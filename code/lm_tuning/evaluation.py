@@ -5,8 +5,8 @@ from dspy.evaluate import Evaluate
 
 import constants as consts
 from metrics import (
-    json_valid, json_metric_wrapper, consistency_metric_wrapper, key_values_equivalent,
-    valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_msg,
+    json_valid, metric_wrapper, json_metric_wrapper, consistency_metric_wrapper, key_values_equivalent,
+    valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_msg, values_match,
     consistent_event_type_value, consistent_area_value, consistent_date_value
 )
 from data_utils import load_examples
@@ -51,6 +51,11 @@ class GroundTruthEvaluation:
                 partial(json_metric_wrapper, metric=contains_expected_error_msg),
                 partial(key_values_equivalent, key=consts.ApiKeyNames.AREA, threshold=self.equivalency_threshold),
                 partial(key_values_equivalent, key=consts.ApiKeyNames.EVENT_TYPE, threshold=self.equivalency_threshold),
+                partial(metric_wrapper, metric=partial(values_match, k=consts.ApiKeyNames.DATE)),
+                # Checks for consistency with user query are redundant iff (1) equivalency checks above pass and (2) we trust the ground truth answers.
+                partial(consistency_metric_wrapper, metric=consistent_area_value),
+                partial(consistency_metric_wrapper, metric=consistent_event_type_value),
+                consistent_date_value,
                 ]
 
     def _evaluate(self, module, metric_func, nthreads, **kwargs):
@@ -60,7 +65,7 @@ class GroundTruthEvaluation:
             prct_correct, all_outputs, all_scores = evaluator(...)
         
         """
-        return self.evaluator(module, metric=metric_func, num_threads=nthreads, return_all_scores=True, return_outputs=True, **kwargs)
+        return self.evaluator(module, devset=self.data_set, metric=metric_func, num_threads=nthreads, return_all_scores=True, return_outputs=True, **kwargs)
         #return ("stub",'stub','stub')
 
     def run(self, module, metric_funcs, nthreads=1, **kwargs):
@@ -83,7 +88,8 @@ def demo():
 
     evaluation = GroundTruthEvaluation(equivalency_threshold=0.7)
     evaluation.equivalency_threshold = 0.6
-    for overall_score, results, scores in evaluation(test_module, nthreads=1, devset=load_examples()[:1]):
+    evaluation.data_set = load_examples()[:1]
+    for overall_score, results, scores in evaluation(test_module, nthreads=1):
         print(overall_score, results, scores)
 
 
