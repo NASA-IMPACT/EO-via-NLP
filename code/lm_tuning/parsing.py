@@ -6,6 +6,10 @@ import dspy
 def truncate(predicted_output):
     return predicted_output.splitlines()[0]
 
+#TODO see if this works better than truncate given how the json sometimes contains \n, but dspy uses \n\n
+def truncate_dnewline(predicted_output):
+    return predicted_output.split(sep='\n\n', maxsplit=1)[0]
+
 
 def truncate_json_mapping(prediction):
     """
