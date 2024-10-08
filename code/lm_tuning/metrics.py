@@ -8,10 +8,6 @@ from verifiers import date_verifier_relaxed
 # TODO document :  (consistency_metric_wrapper) consistent_event_type_value, consistent_area_value <-- for evaluation with ground truth, just run key_values_equivalent. These can be used for expanding/checking the ground truth, or for evaluation without ground truth e.g. improving solution.
 # TODO date match : if not fall back to LM. i.e. try deterministic match before using LM verification on date
 # TODO accept /n in json. perhaps operate on \n\n since that's what dspy uses.
-# TODO refactor the code to define and reference each string from one location. See constants.py
-JSON_API_KEYS_REQUIRED=['area', 'date', 'event_type']
-JSON_API_KEY_NAMES=['area', 'date', 'event_type', 'error']
-EVENT_TYPE_VALUES=['flood', 'burn_scars'] #'crops', # processing crop images is not yet supported. Queries should result in errors.
 
 
 def load_json(pred_json_str : str):
@@ -35,42 +31,42 @@ def json_valid(example, prediction, trace=None) -> bool:
 def valid_key_names(loaded_json) -> bool:
     """
     Input:  json object loaded via e.g. json.loads.
-    Output: True if all key names (case-sensitive) are in JSON_API_KEY_NAMES.
+    Output: True if all key names (case-sensitive) are in consts.ApiKeyNames.
             False otherwise.
     Assumes json is valid.
     """
-    all_valid = all( [ k in JSON_API_KEY_NAMES for k in loaded_json.keys() ] )
+    all_valid = all( [ k in consts.ALL_API_KEY_NAMES for k in loaded_json.keys() ] )
     return all_valid
 
 
 def contains_all_keys_required(loaded_json) -> bool:
     """
     Input:  json object loaded via e.g. json.loads.
-    Output: True if all JSON_API_KEY_NAMES key names (case-sensitive) are in the input loaded json.
+    Output: True if all consts.ApiKeyNames key names (case-sensitive) are in the input loaded json.
             False otherwise.
     Assumes json is valid.
     """
-    return all( [ k in loaded_json.keys() for k in JSON_API_KEYS_REQUIRED ] )
+    return all( [ k in loaded_json.keys() for k in consts.API_KEYS_REQUIRED ] )
 
 
 def valid_event_type(loaded_json) -> bool:
     """
     Input:  json object loaded via e.g. json.loads.
-    Output: True if event_type value (case-sensitive) is in EVENT_TYPE_VALUES or empty (""). 
+    Output: True if event_type value (case-sensitive) is in constants. or empty (""). 
             False otherwise.
     Assumes json is valid.
     """
-    if 'event_type' not in loaded_json.keys(): return False
-    event_type_value = loaded_json['event_type']
-    return (event_type_value in EVENT_TYPE_VALUES or event_type_value == "")
+    if consts.ApiKeyNames.EVENT_TYPE not in loaded_json.keys(): return False
+    event_type_value = loaded_json[consts.ApiKeyNames.EVENT_TYPE]
+    return (event_type_value in consts.ALL_EVENT_TYPES or event_type_value == "")
 
 
 def contains_error_msg(pred_loaded_json) -> bool:
-    return ( 'error' in pred_loaded_json.keys() and pred_loaded_json['error'] != "")
+    return ( consts.ApiKeyNames.ERROR in pred_loaded_json.keys() and pred_loaded_json[consts.ApiKeyNames.ERROR] != "")
 
 
 def contains_expected_error_msg(pred_loaded_json) -> bool:
-    for k in ['area', 'date', 'event_type']:
+    for k in consts.API_KEYS_REQUIRED:
         if k in pred_loaded_json.keys():
             if pred_loaded_json[k] == "" and not contains_error_msg(pred_loaded_json): 
                 return False
@@ -89,8 +85,8 @@ def consistent_area_value(user_query : str, pred_loaded_json) -> bool:
     Can be used with or without ground truth, whereas key_values_equivalent is intended for use with ground truth.
     """
     # TODO in future, re-check whether the user query contains an area that was not captured and return False if so
-    if 'area' not in pred_loaded_json.keys() : return False
-    area_value = pred_loaded_json['area']
+    if consts.ApiKeyNames.AREA not in pred_loaded_json.keys() : return False
+    area_value = pred_loaded_json[consts.ApiKeyNames.AREA]
     if area_value == "" : 
         return True #TODO if the query contains an area, this would not be consistent
     return ( area_value.upper() in user_query.upper() )
@@ -108,8 +104,8 @@ def consistent_event_type_value(user_query : str, pred_loaded_json) -> bool:
 
     Can be used with or without ground truth, whereas key_values_equivalent is intended for use with ground truth.
     """
-    if 'event_type' not in pred_loaded_json.keys(): return False
-    event_type_value = pred_loaded_json['event_type']
+    if consts.ApiKeyNames.EVENT_TYPE not in pred_loaded_json.keys(): return False
+    event_type_value = pred_loaded_json[consts.ApiKeyNames.EVENT_TYPE]
     if event_type_value == 'burn_scares' : return any (e in user_query for e in ['burn','fire'])
     if event_type_value == 'crops' : return 'crop' in user_query
     return event_type_value in user_query # includes "flood"
@@ -264,7 +260,7 @@ def answer_match(example, prediction, trace=None) -> bool:
 
     # Do more detailed check 
     if valid_key_names(pred_json) and contains_all_keys_required(pred_json):
-        return values_match(pred_json, answer, JSON_API_KEYS_REQUIRED)
+        return values_match(pred_json, answer, consts.API_KEYS_REQUIRED)
     
     return False
 
