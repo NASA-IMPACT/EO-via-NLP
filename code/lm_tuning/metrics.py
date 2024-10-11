@@ -11,11 +11,19 @@ from verifiers import date_verifier_relaxed
 
 
 def load_json(pred_json_str : str):
+    """
+    Input: a string possibly containing a json (sub)string.
+    Output: a tuple (True/False, a json object / None)
+    """
     valid = True
     json_obj = None
-    try: 
-        json_obj = json.loads(pred_json_str)
-    except json.JSONDecodeError:
+    json_str = parsing._extract_json(pred_json_str)
+    if json_str is not None:
+        try: 
+            json_obj = json.loads(json_str)
+        except json.JSONDecodeError:
+            valid = False
+    else: 
         valid = False
     return (valid, json_obj)
 
@@ -25,7 +33,7 @@ def json_valid(example, prediction, trace=None) -> bool:
     Returns whether prediction.json_mapping can be loaded as json.
     Wrapper for load_json that can be used with dspy.Evaluate.
     """
-    return load_json(prediction.json_mapping)[0]
+    return load_json(prediction.json_mapping)[0] # Discard the obj, return the bool
 
 
 def valid_key_names(loaded_json) -> bool:
@@ -104,11 +112,12 @@ def consistent_event_type_value(user_query : str, pred_loaded_json) -> bool:
 
     Can be used with or without ground truth, whereas key_values_equivalent is intended for use with ground truth.
     """
-    if consts.ApiKeyNames.EVENT_TYPE not in pred_loaded_json.keys(): return False
-    event_type_value = pred_loaded_json[consts.ApiKeyNames.EVENT_TYPE]
-    if event_type_value == 'burn_scares' : return any (e in user_query for e in ['burn','fire'])
-    if event_type_value == 'crops' : return 'crop' in user_query
-    return event_type_value in user_query # includes "flood"
+    if str(consts.ApiKeyNames.EVENT_TYPE) not in pred_loaded_json.keys(): return False
+    uquery = user_query.lower()
+    event_type_value = pred_loaded_json[str(consts.ApiKeyNames.EVENT_TYPE)]
+    if event_type_value == 'burn_scars' : return any (e in uquery for e in ['burn','fire'])
+    if event_type_value == 'crops' : return 'crop' in uquery
+    return event_type_value in uquery # includes "flood"
 
 
 def consistent_date_value(example, prediction, trace=None) -> bool:
@@ -118,7 +127,7 @@ def consistent_date_value(example, prediction, trace=None) -> bool:
     """
     content = parsing.truncate_json_mapping(prediction)
     consistency_result = date_verifier_relaxed(user_query=example.user_query, response=content)
-    result_as_bool = parsing.string_is_true(parsing.truncate(consistency_result.consistent))
+    result_as_bool = parsing.string_is_true(parsing._truncate(consistency_result.consistent))
     if not result_as_bool: # TODO find a better way to surface rationale
         print(f'user query: {example.user_query}')
         print(f'original response:{prediction}')
@@ -143,13 +152,17 @@ def key_values_equivalent(example, prediction, trace = None, threshold : float =
     Assumptions:
             * Key values are strings. (Not intended for use with consts.ApiKeyNames.DATE).
     """
-    valid_json, pred_loaded_json = load_json(prediction)
+    valid_answer, exam_loaded_json = load_json(example.json_mapping)
+    assert(valid_answer), f"valid json expected in answer set. Instead got {example.json_mapping}"
+    valid_json, pred_loaded_json = load_json(prediction.json_mapping)
     if not valid_json: 
         return False
-    if key not in example.json_mapping.keys() and key not in pred_loaded_json.keys():
+    
+    # If the key is not in either the prediction or the example, it is equivalent
+    if key not in exam_loaded_json.keys() and key not in pred_loaded_json.keys():
         return True
-    if key in example.json_mapping.keys() and key in pred_loaded_json.keys():
-        answer = example.json_mapping[key]
+    if key in exam_loaded_json.keys() and key in pred_loaded_json.keys():
+        answer = exam_loaded_json[key]
         guess = pred_loaded_json[key]
         assert isinstance(answer, str), f"Evaluation '{key}' answer is {type(answer)}, not str. answer={answer}"
         if not isinstance(guess, str): return False
@@ -157,14 +170,15 @@ def key_values_equivalent(example, prediction, trace = None, threshold : float =
             return True
         elif threshold == 1.0:
             return False
-        return fuzz_ratio(answer, guess, score_cutoff=threshold) >= threshold
+        return (fuzz_ratio(answer, guess, score_cutoff=threshold) >= threshold)
     return False
 
 
-def value_matches(predicted_json, answer_json, k) -> bool:
+def value_matches(predicted_json, answer_json, k : str='') -> bool:
     """
     Notes: equivalent to key_values_equivalent with threshold=1.0, except lists are handled as well as strings.
     """
+    assert k != '', 'called without key k'
     if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
         return ( predicted_json[k].lower() == answer_json[k].lower() )
     elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):
@@ -179,8 +193,9 @@ def value_matches(predicted_json, answer_json, k) -> bool:
         return False # The answer is a list but the prediction is not...
 
 
-def values_match(predicted_json, answer_json, keys) -> bool:
+def values_match(predicted_json, answer_json, keys=[]) -> bool:
     """
+    Input: ... keys should not be empty. The default is for compatibility.
     Output: True if ALL the (case insensitive) values match between source_json and target_json for the given keys.
             False otherwise.
 
@@ -287,7 +302,7 @@ def json_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
     assert (metric is not None), "This method should be used with a specific metric. The default None is for dspy compatibility."
     valid, jsonobj = load_json(prediction.json_mapping)
     if not valid: return False  
-    return metric(prediction.json_mapping)
+    return metric(jsonobj)
 
 
 def metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
@@ -296,9 +311,11 @@ def metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
     Examples include: value_matches
     """
     assert (metric is not None), "This method should be used with a specific metric. The default None is for dspy compatibility."
-    valid, jsonobj = load_json(prediction.json_mapping)
+    valid_answer, exam_loaded_json = load_json(example.json_mapping)
+    assert(valid_answer), f"valid json expected in answer set. Instead got {example.json_mapping}"
+    valid, pred_loaded_json = load_json(prediction.json_mapping)
     if not valid: return False  
-    return metric(prediction.json_mapping, example.json_mapping)
+    return metric(pred_loaded_json, exam_loaded_json)
 
 
 def consistency_metric_wrapper(example, prediction, trace=None, metric=None) -> bool:
@@ -346,6 +363,8 @@ class Metric(ABC):
 class DateConsistency(Metric):
     name = "date_consistency"
     desc = "Measures whether a generated date (response) is semantically consistent with a given user query."
+    metric = consistent_date_value 
 
+    @property
     def metric(self):
         return consistent_date_value
