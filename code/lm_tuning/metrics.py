@@ -17,7 +17,7 @@ def load_json(pred_json_str : str):
     """
     valid = True
     json_obj = None
-    json_str = parsing._extract_json(pred_json_str)
+    json_str = parsing._extract_json(pred_json_str) 
     if json_str is not None:
         try: 
             json_obj = json.loads(json_str)
@@ -125,7 +125,7 @@ def consistent_date_value(example, prediction, trace=None) -> bool:
     Input: original user query string, prediction as loaded json from json.loads
     Output: whether the predicted date is consistent with the user query 
     """
-    content = parsing.truncate_json_mapping(prediction)
+    content = parsing._extract_json(prediction.json_mapping) # parsing.truncate_json_mapping(prediction)
     consistency_result = date_verifier_relaxed(user_query=example.user_query, response=content)
     result_as_bool = parsing.string_is_true(parsing._truncate(consistency_result.consistent))
     if not result_as_bool: # TODO find a better way to surface rationale
