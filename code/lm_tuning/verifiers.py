@@ -1,21 +1,6 @@
-import dspy 
+import dspy
 
-
-class DateConsistency(dspy.Signature):
-    """ For the one user query and one response provided, your task is to determine whether the dates specified in the response are consistent with the dates indicated by the user in the provided user query.
-    If the user query does not specify a date, the response is only consistent if it contains an error message. Do not generate additional queries and responses; only evaluate whether the provided response is consistent with the provided user query.
-    """
-    response = dspy.InputField(format=str)
-    user_query = dspy.InputField(format=str)
-    consistent = dspy.OutputField(desc="Is the response consistent with the user query?", prefix="Consistent[True/False]:")
-
-
-class RelaxedDateConsistency(dspy.Signature):
-    """ For the one user query and one response provided, your task is to determine whether the dates specified in the response are consistent with the dates indicated by the user in the provided user query.
-    If the user query does not specify a date, the response is only consistent if it contains an error message. Do not generate additional queries and responses; only evaluate whether the provided response is consistent with the provided user query. As long as there at least one reasonable interpretation of the user query corresponding to the response, the response can be considered consistent. The response dates need not be exact. For example, if the month and year exactly, the day can be any valid day of the same month in the same year."""
-    response = dspy.InputField(format=str)
-    user_query = dspy.InputField(format=str)
-    consistent = dspy.OutputField(desc="Is the response consistent with the user query?", prefix="Consistent[True/False]:")
+from signatures import DateConsistency, RelaxedDateConsistency 
 
 
 date_verifier = dspy.ChainOfThought(DateConsistency)
