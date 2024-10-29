@@ -12,7 +12,7 @@ def _truncate(predicted_output, sep='\n\n'):
     return predicted_output.split(sep, maxsplit=1)[0]
 
 
-def _extract_json(string, sep='\n\n', pattern=r'{.*}'):
+def extract_json(string, sep='\n\n', pattern=r'{.*}'):
     """
     Attempts to extract a json substring from the first line of the input string.
     """
