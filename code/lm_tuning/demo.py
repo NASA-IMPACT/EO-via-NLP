@@ -1,5 +1,5 @@
 """
-Main components of the notebooks/dspy-getting-started.py
+Retained for notebooks/dspy-getting-started.py
 """
 from time import strftime
 
