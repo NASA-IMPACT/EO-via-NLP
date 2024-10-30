@@ -127,7 +127,7 @@ def consistent_date_value(example, prediction, trace=None) -> bool:
     """
     content = parsing.extract_json(prediction.json_mapping) # parsing.truncate_json_mapping(prediction)
     consistency_result = date_verifier_relaxed(user_query=example.user_query, response=content)
-    result_as_bool = parsing.string_is_true(parsing._truncate(consistency_result.consistent))
+    result_as_bool = parsing.string_is_true(parsing.truncate(consistency_result.consistent))
     if not result_as_bool: # TODO find a better way to surface rationale
         print(f'user query: {example.user_query}')
         print(f'original response:{prediction}')
