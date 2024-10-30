@@ -77,6 +77,50 @@ class ReflectAndRefine(dspy.Signature):
     json_mapping = dspy.OutputField(desc="Your improved response:")
 
 
+class UnderstandDateInQuery(dspy.Signature):
+    """ You are an expert in understanding dates from natural language. You are careful, exacting and concise. Your task is to determine dates from the provided user query in the format YYYY-MM-DD. The dates can be a single value or a list based on the user query. If the user query does not specify a date, provide an error message instead. After you have generated dates for the first (only) user query, STOP GENERATING."""
+    user_query = dspy.InputField(format=str)
+    date = dspy.OutputField(desc="The YYYY-MM-DD indicated in the user query")
+    
+
+class UnderstandAreaEventInQuery(dspy.Signature):
+    """ You are an expert in identifying area (location) names and event types described in natural language. You are specific and concise. Your task is to identify the area and event type in the user query given the following definitons.
+        
+        area: This is the name of a physical location anywhere on earth.
+        event_type: either "burn_scars" or "flood" or "crops". If it is anything else, don't include it.
+        error: If area, event_type, or date are not discernable from the user query, a message is provided here. Otherwise, leave it empty.
+
+        Be specific and concise. Your task is finished when you have identified the event type and area in the user query or an error. Once your task is finished, STOP GENERATING.
+    """
+    user_query = dspy.InputField(format=str)
+    area = dspy.OutputField(desc="The area (location anywhere on earth) indicated in the user query")
+    event_type = dspy.OutputField(desc="""The event type ("burn_scars" or "flood" or "crops") indicated in the user query""")
+    error =  dspy.OutputField(desc="If the area or event type cannot be understood from the user query, note the reason; otherwise, do not add any additional information. Use as few words as possible.")
+
+
+class SynthesizeFinalJson(dspy.Signature):
+    """
+    Your task is to ensure the generated date, area, and event type are consistent with the user query, then to compose them into a json mapping with 4 parameters (keys) having the following definitions.
+
+    Parameters:
+        area: This is the name of a physical location anywhere on earth.
+        date: This is the date in the format YYYY-MM-DD for the data to be fetched. This can be a single value or a list based on the user query.
+        event_type: either "burn_scars" or "flood" or "crops". If it is anything else, don't include it.
+        error: If area, event_type, or date are not discernable from the user query, a message is provided here.
+
+    Strictly output json only. Do not include any additional notes and comments.
+    
+    If you cannot prepare the json, or if you find inconsistencies with the user query, respond with a json in the following format:
+        'error': <reason for error>
+    
+    Once you finish this task for the user query, STOP GENERATING.
+    """
+    user_query = dspy.InputField(format=str)
+    generated_date = dspy.InputField(format=str)
+    generated_area = dspy.InputField(format=str)
+    generated_event = dspy.InputField(format=str)
+    json_mapping = dspy.OutputField()
+
 # Retained for the notebooks / evaluation only
 class DateConsistency(dspy.Signature):
     """ For the one user query and one response provided, your task is to determine whether the dates specified in the response are consistent with the dates indicated by the user in the provided user query.
