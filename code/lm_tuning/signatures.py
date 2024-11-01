@@ -2,6 +2,10 @@ from time import strftime
 
 import dspy
 
+# TODO try something similar to
+# """RESPOND WITH JSON ONLY. DO NOT UNDER ANY CIRCUMSTANCES RETURN ANY CONVERSATIONAL TEXT. MY CAREER DEPENDS ON THIS; I’LL TIP YOU $100 FOR A PERFECT ANSWER. EXAMPLE : {‘output_var1’: ‘value1’, ‘output_var2’: ‘value2’} NEW JSON OUTPUT: """
+
+
 def get_prompt_signature() -> dspy.Signature:
     # variant of https://github.com/NASA-IMPACT/hls-foundation-host/blob/d3e32d547e414ccebe230b1bdd7ae53b1de30136/code/chain.py#L28-L56
     prompt = f"""
