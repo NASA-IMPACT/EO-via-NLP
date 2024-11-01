@@ -24,7 +24,8 @@ class SplitGenerateSynthesize(dspy.Module):
 
     def __init__(self):
         super().__init__()
-        lm = "meta-llama/Meta-Llama-3.1-405B-Instruct-FP8"
+        #lm = "meta-llama/Meta-Llama-3.1-405B-Instruct-FP8"
+        lm = "meta-llama/Meta-Llama-3.1-8B-Instruct"
         self.understand_date = dspy.ChainOfThought(signatures.UnderstandDateInQuery, model=lm)
         lm = "meta-llama/Meta-Llama-3.1-8B-Instruct"
         self.understand_remaining = dspy.ChainOfThought(signatures.UnderstandAreaEventInQuery, model=lm)
