@@ -1,6 +1,6 @@
 # Assumes python 3.9 per the original Dockerfile https://github.com/NASA-IMPACT/hls-foundation-host/blob/master/Dockerfile
 # DSPy specific
-dspy-ai>=2.4
+dspy-ai>=2.5
 # General
 python-dotenv>=1.0
 # Baseline evaluation

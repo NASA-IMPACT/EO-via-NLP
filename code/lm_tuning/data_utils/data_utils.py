@@ -23,7 +23,7 @@ def load_examples_for_consistency():
 
 
 class QueryJsonDataset(Dataset):
-    def __init__(self, train_seed=0, train_ratio=None, eval_seed=0, dev_ratio=None, test_ratio=None):
+    def __init__(self, train_seed=0, train_ratio=0, eval_seed=0, dev_ratio=0, test_ratio=0):
         input_keys=["user_query"] 
 
         dataset = load_examples()
