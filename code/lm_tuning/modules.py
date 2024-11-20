@@ -1,8 +1,14 @@
+"""
+Contains multiple alternative approaches to mapping user queries to json, 
+from single-step 0-shot chain of thought (Map) to self-reflection (MapReflectFormat)
+to multi-step task decomposition (SplitGenerateSynthesize).
+"""
 import dspy
 
-from utils import set_max_tokens
 import signatures
+from utils import set_max_tokens
 from parsing import extract_json, truncate
+
 
 class Map(dspy.Module):
 
