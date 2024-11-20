@@ -1,27 +1,8 @@
 import dspy
 
+from utils import set_max_tokens
 import signatures
 from parsing import extract_json, truncate
-
-###
-# Utils
-###
-
-def set_max_tokens(lm, max):
-    # Assisted by WCA@IBM
-    # Latest GenAI contribution: ibm/granite-8b-code-instruct
-    """
-    This function sets the maximum number of tokens that the language model can generate.
-
-    Parameters:
-
-    lm: The language model object.
-    max: The maximum number of tokens to set.
-    Returns: None
-    """
-    # End assistance by WCA@IBM
-    lm.kwargs['max_tokens']=max
-
 
 class Map(dspy.Module):
 
