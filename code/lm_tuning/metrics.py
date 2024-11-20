@@ -204,7 +204,7 @@ def values_match(predicted_json, answer_json, keys=[]) -> bool:
     """
     results = []
     for k in keys:
-        results.append(value_matches(k))
+        results.append(value_matches(predicted_json, answer_json, k))
     return all(results)
 
 
