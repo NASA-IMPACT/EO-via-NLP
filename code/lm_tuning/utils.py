@@ -3,7 +3,8 @@ from dspy import Prediction
 
 def wrap_prediction(raw_prediction : str) -> Prediction:
     """
-    Wrapper for turning raw predictions from e.g. LangChain into DSPy Prediction objects.
+    Convenience wrapper enabling use of DSPy Evaluate with predictions generated in a 
+    DSPy-independent manner e.g. from a LangChain chain.
     """
     return Prediction.from_completions({'json_mapping':[raw_prediction]})
 
