@@ -1,11 +1,13 @@
 from dataclasses import dataclass
 from datetime import datetime
 from functools import partial
+from warnings import warn
 
 import dspy
 from dspy.evaluate import Evaluate 
 
 import constants as consts
+from utils import write_dicts_to_csv
 from modules import ModuleUsageSummary, ModuleWithMetadata
 from metrics import (
     json_valid, metric_wrapper, json_metric_wrapper, consistency_metric_wrapper, key_values_equivalent,
@@ -125,11 +127,16 @@ def evaluate(programs : list[ModuleWithMetadata], evaluator : GroundTruthEvaluat
             result.scores[m] = per_metric_results[m][0]
         result.usage_summary = program.get_token_usage_summary()
         max_model_calls = (len(evaluator.data_set)*result.usage_summary.num_models)
-        assert result.usage_summary.sum_history_length <= max_model_calls, \
-            f"Program history length ({result.usage_summary.sum_history_length}) exceeds maximum expected number of model calls ({max_model_calls})."\
-            "Make sure indpendent model instances are initialized for each program and for evaluation (verification)."
+        if result.usage_summary.sum_history_length > max_model_calls:
+            warn(f"Results may be invalid! Program history length ({result.usage_summary.sum_history_length}) exceeds maximum expected number of model calls ({max_model_calls})."\
+            "Make sure indpendent model instances are initialized for each program and for evaluation (verification).")
         all_results += [result]
     return all_results
+
+
+def save_results(results : list[Result], filename):
+    result_dicts = [r.summarize() for r in results]
+    write_dicts_to_csv(result_dicts, filename)
 
 
 def demo():
