@@ -1,3 +1,5 @@
+import csv
+
 from dspy import Prediction
 
 
@@ -9,9 +11,9 @@ def wrap_prediction(raw_prediction : str) -> Prediction:
     return Prediction.from_completions({'json_mapping':[raw_prediction]})
 
 
-########################
-# Usage Related Utils  #
-########################
+##############################
+# Model Usage Related Utils  #
+##############################
 
 def ext_tokens_total(response):
     """
@@ -51,6 +53,10 @@ def token_usage(history : list) -> tuple:
 # Model Related Utils  #
 ########################
 
+def get_max_tokens(lm):
+    return lm.kwargs['max_tokens']
+
+
 def set_max_tokens(lm, max):
     # Assisted by WCA@IBM
     # Latest GenAI contribution: ibm/granite-8b-code-instruct
@@ -65,3 +71,30 @@ def set_max_tokens(lm, max):
     """
     # End assistance by WCA@IBM
     lm.kwargs['max_tokens']=max
+
+###############
+#  I/O Utils  #
+###############
+
+# Assisted by WCA@IBM
+# Latest GenAI contribution: ibm/granite-8b-code-instruct
+
+def write_dict_to_csv(dictionary, filename):
+    with open(filename, 'w', newline='') as csvfile:
+        fieldnames = list(dictionary.keys())
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+
+        writer.writeheader()
+        writer.writerow(dictionary)
+
+
+def write_dicts_to_csv(dicts, filename):
+    with open(filename, 'w', newline='') as csvfile:
+        fieldnames = list(dicts[0].keys())
+        writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
+
+        writer.writeheader()
+        for d in dicts:
+            writer.writerow(d)
+
+# End Assisted by WCA@IBM
