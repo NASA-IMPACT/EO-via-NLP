@@ -3,21 +3,69 @@ Contains multiple alternative approaches to mapping user queries to json,
 from single-step 0-shot chain of thought (Map) to self-reflection (MapReflectFormat)
 to multi-step task decomposition (SplitGenerateSynthesize).
 """
+from dataclasses import dataclass
 import dspy
 
 import signatures
-from utils import set_max_tokens
 from parsing import extract_json, truncate
+from utils import (
+    set_max_tokens, 
+    get_max_tokens, 
+    ext_tokens_in, 
+    ext_tokens_out, 
+    ext_tokens_total,)
 
 
-class Map(dspy.Module):
+@dataclass
+class ModuleUsageSummary:
+    num_models = 0
+    token_limits_per_model = []
+    sum_history_length = 0
+    total_tokens_in = 0
+    total_tokens_out = 0
+    
+    '''
+    Per-request token usage normalized by the model configuration's max token limit.
+    '''
+    token_budget_usage = []
 
-    def __init__(self):
-        super().__init__()
+    '''
+    Token budget usage averaged over the number of requests (history length).
+    '''
+    avg_token_budget_usg = 0
+
+
+class ModuleWithMetadata(dspy.Module):
+
+    def __init__(self, models : list[dspy.LM], desc : str = ""):
+        self.models = models
+        self.description = desc
+    
+    def get_token_usage_summary(self):
+        summary = ModuleUsageSummary()
+        summary.num_models = len(self.models)
+        for model in self.models:
+            max_tokens = get_max_tokens(model)
+            summary.token_limits_per_model += [max_tokens]
+            summary.sum_history_length += len(model.history)
+            for r in model.history:
+                summary.total_tokens_in  += ext_tokens_in(r)
+                summary.total_tokens_out += ext_tokens_out(r)
+                summary.token_budget_usage += [ext_tokens_total(r)/max_tokens]
+        summary.avg_token_budget_usg = sum(summary.token_budget_usage) / summary.sum_history_length
+        return summary
+
+
+class Map(ModuleWithMetadata):
+
+    def __init__(self, model : dspy.LM, desc=""):
+        super().__init__(models=[model])
+        # TODO add signature loading
         self.map = dspy.ChainOfThought(signatures.query_to_json)
     
     def forward(self, user_query):
-        return self.map(user_query=user_query)
+        with dspy.context(lm=self.models[0]):
+            return self.map(user_query=user_query)
 
 
 #TODO add format step (layer)?
@@ -37,18 +85,19 @@ class MapReflectFormat(dspy.Module):
         return refined_response
 
 
-class SplitGenerateSynthesize(dspy.Module):
+class SplitGenerateSynthesize(ModuleWithMetadata):
 
-    def __init__(self, lms=None): 
-        super().__init__()
+    def __init__(self, lms=None, desc=""): 
         #lm = "meta-llama/Meta-Llama-3.1-405B-Instruct-FP8"
         #lm = "meta-llama/Meta-Llama-3.1-8B-Instruct"
         if not lms:
-            lm = dspy.LM("watsonx/meta-llama/llama-3-1-8b-instruct")
-            self.lms = [lm] * 3
+            # Keep histories and usage separate for each LM
+            for _ in range(3):
+                self.lms += [dspy.LM("watsonx/meta-llama/llama-3-1-8b-instruct")]
         else:
             assert(len(lms) >= 3), "The current implementation requires a list of at least three LM references"
             self.lms = lms
+        super().__init__(models=lms)
         
         self.date_technique = dspy.ChainOfThought
         #self.understand_date = self.date_technique(signatures.UnderstandDateInQuery)
@@ -89,13 +138,13 @@ class SplitGenerateSynthesize(dspy.Module):
             lms = self.lms
         assert(len(lms) >= 3), "The current implementation requires a list of at least three LM references"
         
-        with dspy.context(lms[0]):
+        with dspy.context(lm=lms[0]):
             self._update_token_budget(0, lms, max_tokens)
             date = self.understand_date(user_query=user_query)
-        with dspy.context(lms[1]):
+        with dspy.context(lm=lms[1]):
             self._update_token_budget(1, lms, max_tokens)
             remaining = self.understand_remaining(user_query=user_query)
-        with dspy.context(lms[2]):
+        with dspy.context(lm=lms[2]):
             self._update_token_budget(2, lms, max_tokens)
             synthesis = self.synthesize(user_query=user_query, 
                                         generated_date=truncate(date.date), 
