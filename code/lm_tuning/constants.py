@@ -1,6 +1,10 @@
 from enum import StrEnum, auto
 # https://docs.python.org/3/library/enum.html
 
+#TODO better to put these in a config.ini or something
+LOADABLE_PROMPTS_DIR="./optimized_prompts"
+MAP_PROMPT="best_map_prompt"
+
 
 class EventTypes(StrEnum):
     FLOOD = auto()

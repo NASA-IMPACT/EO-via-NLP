@@ -4,10 +4,12 @@ from single-step 0-shot chain of thought (Map) to self-reflection (MapReflectFor
 to multi-step task decomposition (SplitGenerateSynthesize).
 """
 from dataclasses import dataclass
+from warnings import warn
 import dspy
 
 import signatures
 from parsing import extract_json, truncate
+from constants import LOADABLE_PROMPTS_DIR, MAP_PROMPT
 from utils import (
     set_max_tokens, 
     get_max_tokens, 
@@ -60,8 +62,17 @@ class Map(ModuleWithMetadata):
 
     def __init__(self, model : dspy.LM, desc=""):
         super().__init__(models=[model])
-        # TODO add signature loading
         self.map = dspy.ChainOfThought(signatures.query_to_json)
+        loadable_prompt_path = f"{LOADABLE_PROMPTS_DIR}/{MAP_PROMPT}"
+        prompt_loaded = False
+        try:
+            self.load(loadable_prompt_path)
+            prompt_loaded = True
+        except Exception as e:
+            warn(f"Could not load pre-optimized prompt at {loadable_prompt_path}. Exception: {e}")
+        if not desc:
+            self.description = f"{type(self).__name__} using zero-shot {type(self.map).__name__} with model {self.models[0].model}"
+            self.description += f" and pre-loaded prompt {loadable_prompt_path}." if prompt_loaded else "."
     
     def forward(self, user_query):
         with dspy.context(lm=self.models[0]):
@@ -138,10 +149,10 @@ class SplitGenerateSynthesize(ModuleWithMetadata):
             lms = self.lms
         assert(len(lms) >= 3), "The current implementation requires a list of at least three LM references"
         
-        with dspy.context(lm=lms[0]):
+        with dspy.context(lm=lms[0]):  # could be done in parallel with the next step
             self._update_token_budget(0, lms, max_tokens)
             date = self.understand_date(user_query=user_query)
-        with dspy.context(lm=lms[1]):
+        with dspy.context(lm=lms[1]):  # could be done in parallel with the above step
             self._update_token_budget(1, lms, max_tokens)
             remaining = self.understand_remaining(user_query=user_query)
         with dspy.context(lm=lms[2]):
