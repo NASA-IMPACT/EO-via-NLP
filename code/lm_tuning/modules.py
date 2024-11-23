@@ -98,18 +98,16 @@ class MapReflectFormat(dspy.Module):
 
 class SplitGenerateSynthesize(ModuleWithMetadata):
 
-    def __init__(self, lms=None, desc=""): 
+    def __init__(self, lms=[], desc=""): 
         #lm = "meta-llama/Meta-Llama-3.1-405B-Instruct-FP8"
         #lm = "meta-llama/Meta-Llama-3.1-8B-Instruct"
         if not lms:
             # Keep histories and usage separate for each LM
             for _ in range(3):
-                self.lms += [dspy.LM("watsonx/meta-llama/llama-3-1-8b-instruct")]
+                lms += [dspy.LM("watsonx/meta-llama/llama-3-1-8b-instruct")]
         else:
             assert(len(lms) >= 3), "The current implementation requires a list of at least three LM references"
-            self.lms = lms
-        super().__init__(models=lms)
-        
+
         self.date_technique = dspy.ChainOfThought
         #self.understand_date = self.date_technique(signatures.UnderstandDateInQuery)
 
@@ -118,6 +116,11 @@ class SplitGenerateSynthesize(ModuleWithMetadata):
         
         self.synthesize_technique = dspy.ChainOfThought
         #self.synthesize = self.synthesize_technique(signatures.SynthesizeFinalJson)
+
+        if not desc:
+            desc = f"{type(self).__name__} initialized with {type(self.date_technique).__name__}({lms[0].model}) for date recognition, {type(self.area_event_technique).__name__}({lms[1].model}) for area and event type recognition, and {type(self.synthesize_technique).__name__}({lms[2].model}) for synthesis."
+
+        super().__init__(models=lms, desc=desc)
 
     @property
     def understand_date(self):
@@ -146,7 +149,7 @@ class SplitGenerateSynthesize(ModuleWithMetadata):
 
     def forward(self, user_query, lms=None, max_tokens=None):
         if not lms:
-            lms = self.lms
+            lms = self.models
         assert(len(lms) >= 3), "The current implementation requires a list of at least three LM references"
         
         with dspy.context(lm=lms[0]):  # could be done in parallel with the next step
