@@ -18,25 +18,32 @@ from data_utils import load_examples
 
 
 class Result:
-    program : ModuleWithMetadata = None
 
-    usage_summary : ModuleUsageSummary = None
+    def __init__(self) -> None:
+        self.program : ModuleWithMetadata = None
 
-    '''
-    Dictionary of { metric name : overall score }
-    '''
-    scores : dict = {}
+        self.usage_summary : ModuleUsageSummary = None
 
-    summary : dict = {}
+        '''
+        Dictionary of { metric name : overall score }
+        '''
+        self.scores : dict = {}
+
+        '''
+        Write-once dictionary of per metric and aggregate statistics.
+        '''
+        self.summary : dict = {}
 
     def summarize(self):
-        self.summary['performance_avg'] = sum(self.scores.values())/len(self.scores)
-        self.summary['token_budget_usg_avg'] = self.usage_summary.avg_token_budget_usg
-        self.summary['num_models'] = self.usage_summary.num_models
-        self.summary |= self.scores
-        self.summary['tokens_per_request_avg'] = (self.usage_summary.total_tokens_in + self.usage_summary.total_tokens_out)/self.usage_summary.sum_history_length
-        self.summary['module_desc'] = self.program.description
-        self.summary['timestamp'] = datetime.now().strftime("%Y.%m.%d_%H.%M.%S")
+        if not self.summary:
+            self.summary['performance_avg'] = round(sum(self.scores.values())/len(self.scores), 2)
+            self.summary['token_budget_usg_avg'] = round(self.usage_summary.avg_token_budget_usg * 100, 2)
+            self.summary['num_models'] = self.usage_summary.num_models
+            self.summary['history_length_total'] = self.usage_summary.sum_history_length
+            self.summary |= self.scores
+            self.summary['tokens_per_request_avg'] = round((self.usage_summary.total_tokens_in + self.usage_summary.total_tokens_out)/self.usage_summary.sum_history_length, 2)
+            self.summary['module_desc'] = f"\"\"\"{self.program.description}\"\"\""
+            self.summary['timestamp'] = datetime.now().strftime("%Y.%m.%d_%H.%M.%S")
         return self.summary
 
 
