@@ -89,12 +89,29 @@ def write_dict_to_csv(dictionary, filename):
 
 
 def write_dicts_to_csv(dicts, filename):
-    with open(filename, 'w', newline='') as csvfile:
-        fieldnames = list(dicts[0].keys())
+
+    fieldnames = list(dicts[0].keys())
+    write_header : bool = False
+
+    try:
+        with open(filename, 'r', newline='') as csvfile:
+            reader = csv.reader(csvfile)
+            existing_header = next(reader, None)  # Read the first row as header
+            print(f"Existing header: {existing_header}")
+            print(f"New header: {fieldnames}")
+            write_header = (existing_header != fieldnames)
+    except FileNotFoundError:
+        write_header = True
+
+    with open(filename, 'a', newline='') as csvfile:
         writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
 
-        writer.writeheader()
+        if write_header: 
+            writer.writeheader()
+
         for d in dicts:
             writer.writerow(d)
+        
+        csvfile.close()
 
 # End Assisted by WCA@IBM
