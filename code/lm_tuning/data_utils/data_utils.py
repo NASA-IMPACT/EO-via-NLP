@@ -1,5 +1,25 @@
 import dspy
 from dspy.datasets.dataset import Dataset
+from dspy.datasets import DataLoader
+
+
+from datasets import load_dataset
+from constants import HF_DATA_REPO, HF_DATA_FILES, HF_REQUIRE_TOKEN
+
+
+def pull_hf_data():
+    return load_dataset(HF_DATA_REPO, data_files=HF_DATA_FILES, token=HF_REQUIRE_TOKEN)
+
+
+def load_hf_dataset(**hf_kwargs):
+    dl = DataLoader()
+    return dl.from_huggingface(
+        HF_DATA_REPO, 
+        input_keys = ("user_query",),
+        data_files=HF_DATA_FILES, 
+        token=HF_REQUIRE_TOKEN,
+        **hf_kwargs,
+    )
 
 
 def load_examples():
