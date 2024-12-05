@@ -1,15 +1,50 @@
+from dataclasses import dataclass
+from datetime import datetime
 from functools import partial
+from warnings import warn
 
 import dspy
 from dspy.evaluate import Evaluate 
 
 import constants as consts
+from utils import write_dicts_to_csv
+from modules import ModuleUsageSummary, ModuleWithMetadata
 from metrics import (
     json_valid, metric_wrapper, json_metric_wrapper, consistency_metric_wrapper, key_values_equivalent,
     valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_msg, value_matches,
     consistent_event_type_value, consistent_area_value, consistent_date_value
 )
 from data_utils import load_examples
+
+
+class Result:
+
+    def __init__(self) -> None:
+        self.program : ModuleWithMetadata = None
+
+        self.usage_summary : ModuleUsageSummary = None
+
+        '''
+        Dictionary of { metric name : overall score }
+        '''
+        self.scores : dict = {}
+
+        '''
+        Write-once dictionary of per metric and aggregate statistics.
+        '''
+        self.summary : dict = {}
+
+    def summarize(self):
+        if not self.summary:
+            self.summary['performance_avg'] = round(sum(self.scores.values())/len(self.scores), 2)
+            self.summary['token_budget_usg_avg'] = round(self.usage_summary.avg_token_budget_usg * 100, 2)
+            self.summary['num_models'] = self.usage_summary.num_models
+            self.summary['history_length_total'] = self.usage_summary.sum_history_length
+            self.summary |= self.scores
+            self.summary['tokens_per_request_avg'] = round((self.usage_summary.total_tokens_in + self.usage_summary.total_tokens_out)/self.usage_summary.sum_history_length, 2)
+            self.summary['module_desc'] = f"\"\"\"{self.program.description}\"\"\""
+            self.summary['timestamp'] = datetime.now().strftime("%Y.%m.%d_%H.%M.%S")
+        return self.summary
 
 
 class GroundTruthEvaluation:
@@ -66,7 +101,6 @@ class GroundTruthEvaluation:
         
         """
         return self.evaluator(module, devset=self.data_set, metric=metric_func, num_threads=nthreads, return_all_scores=True, return_outputs=True, **kwargs)
-        #return ("stub",'stub','stub')
 
     def run(self, module, metric_funcs, nthreads=1, **kwargs):
         all_results = {}
@@ -82,6 +116,36 @@ class GroundTruthEvaluation:
         return self.run(module, metric_funcs=self.all_metrics, **kwargs)
 
 
+def evaluate(programs : list[ModuleWithMetadata], evaluator : GroundTruthEvaluation, metrics : dict, nthreads=1):
+    """
+    Expects: fully configured programs (modules with initialized models), evaluator, and verifier model.
+
+    WARNING: Assumes all programs have been initialized with model instances separate from one another and from any models used in metrics.
+    """
+    # Efficiency optimization is left for post-POC.
+    all_results = []
+    for program in programs:
+        result = Result()
+        result.program = program
+        per_metric_results = evaluator.run(program, metrics, nthreads=nthreads)
+        # Retain just the overall score per metric.
+        #   In future, more data can be retained.
+        for m in per_metric_results:
+            result.scores[m] = per_metric_results[m][0]
+        result.usage_summary = program.get_token_usage_summary()
+        max_model_calls = (len(evaluator.data_set)*result.usage_summary.num_models)
+        if result.usage_summary.sum_history_length > max_model_calls:
+            warn(f"Results may be invalid! Program history length ({result.usage_summary.sum_history_length}) exceeds maximum expected number of model calls ({max_model_calls})."\
+            "Make sure indpendent model instances are initialized for each program and for evaluation (verification).")
+        all_results += [result]
+    return all_results
+
+
+def save_results(results : list[Result], filename):
+    result_dicts = [r.summarize() for r in results]
+    write_dicts_to_csv(result_dicts, filename)
+
+
 def demo():
     from demo import configure_lm, query_to_json
     configure_lm()
@@ -94,7 +158,6 @@ def demo():
     # for overall_score, results, scores in evaluation(test_module, nthreads=1):
     #     print(overall_score, results, scores)
     print(results)
-
 
 
 if __name__ == '__main__':
