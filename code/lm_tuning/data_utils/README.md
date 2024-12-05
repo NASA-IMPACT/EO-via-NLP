@@ -40,6 +40,11 @@ dataset = load_dataset('nasa-impact/Earth-Observer-NER', data_files='dataset.jso
 
 This functionality is also encapsultated in `data_utils.pull_hf_data()`.
 
+```python
+from data_utils import pull_hf_data()
+dataset = pull_hf_data()
+```
+
 ### Loading the Data Set as DSPy Examples in Python
 
 There is a simple wrapper `load_hf_dataset` in `data_utils` for loading the data set as DSPy examples.
