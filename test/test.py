@@ -1,6 +1,7 @@
 # Assisted by watsonx Code Assistant 
 import unittest
-from data_utils import pull_hf_data, load_hf_dataset
+
+from src.data_utils import load_hf_dataset, pull_hf_data
 
 
 class TestPullHfData(unittest.TestCase):
@@ -19,4 +20,3 @@ class TestLoadHfDataset(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
-
