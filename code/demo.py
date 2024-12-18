@@ -5,7 +5,7 @@ from time import strftime
 
 import dspy
 
-from data_utils import load_examples
+from data_utils import load_hf_dataset
 
 
 def get_prompt_signature() -> dspy.Signature:
@@ -86,7 +86,7 @@ def configure_lm(max_tokens=150):
 
 if __name__ == '__main__':
     configure_lm()
-    examples = load_examples()
+    examples = load_hf_dataset(split='train')
     program = dspy.Predict(query_to_json)
     print(program(user_query=examples[0].user_query))
     print(f"Golden answer: {examples[0].json_mapping}")

@@ -14,7 +14,7 @@ from metrics import (
     valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_msg, value_matches,
     consistent_event_type_value, consistent_area_value, consistent_date_value
 )
-from data_utils import load_examples
+from data_utils import load_examples, load_hf_dataset
 
 
 class Result:
@@ -153,7 +153,7 @@ def demo():
 
     evaluation = GroundTruthEvaluation(equivalency_threshold=0.7)
     evaluation.equivalency_threshold = 0.6
-    evaluation.data_set = load_examples()[:1]
+    evaluation.data_set = load_hf_dataset(split='train')[:1]
     results = evaluation(test_module, nthreads=1)
     # for overall_score, results, scores in evaluation(test_module, nthreads=1):
     #     print(overall_score, results, scores)

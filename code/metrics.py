@@ -331,8 +331,8 @@ def consistency_metric_wrapper(example, prediction, trace=None, metric=None) -> 
 
 
 if __name__ == "__main__":
-    from data_utils import load_examples
-    examples = load_examples()
+    from data_utils import load_hf_dataset
+    examples = load_hf_dataset(split='train')
     all_answers_match = [answer_match(e, e) for e in examples]
     print(f"All answers match: {all(all_answers_match)}") # if False, something is very wrong...
 
