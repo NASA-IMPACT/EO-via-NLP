@@ -1,3 +1,6 @@
+"""
+Utilities for parsing and extracting generated text.
+"""
 import re
 from string import punctuation
 

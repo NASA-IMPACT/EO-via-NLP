@@ -1,3 +1,7 @@
+"""
+Application-specific prompt components encapsulated in DSPy Signatures
+for use with the techniques in modules.py.
+"""
 from time import strftime
 
 import dspy
