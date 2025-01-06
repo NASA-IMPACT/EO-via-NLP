@@ -6,15 +6,15 @@ from warnings import warn
 import dspy
 from dspy.evaluate import Evaluate 
 
-import constants as consts
-from utils import write_dicts_to_csv
-from modules import ModuleUsageSummary, ModuleWithMetadata
-from metrics import (
+import esa.constants as consts
+from esa.utils import write_dicts_to_csv
+from esa.modules import ModuleUsageSummary, ModuleWithMetadata
+from esa.metrics import (
     json_valid, metric_wrapper, json_metric_wrapper, consistency_metric_wrapper, key_values_equivalent,
     valid_key_names, contains_all_keys_required, valid_event_type, contains_expected_error_msg, value_matches,
     consistent_event_type_value, consistent_area_value, consistent_date_value
 )
-from data_utils import load_examples, load_hf_dataset
+from esa.data_utils import load_examples, load_hf_dataset
 
 
 class Result:

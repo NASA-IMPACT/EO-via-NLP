@@ -6,7 +6,7 @@ requires = [
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hls-foundation-agent"
+name = "hls_foundation_agent"
 description = ""
 readme = "README.md"
 #authors = [
@@ -25,6 +25,6 @@ dependencies = [
 
 [tool.setuptools]
 packages = [
-    "code",
+    "esa",
     "prompts",
 ]

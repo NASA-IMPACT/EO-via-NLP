@@ -4,7 +4,7 @@ from typing import Tuple, Optional
 from langchain_openai import ChatOpenAI
 from langchain.schema import HumanMessage, SystemMessage
 
-from utils import wrap_prediction
+from esa.utils import wrap_prediction
 
 class DialogParser:
     PARSER_PROMPT = f"""

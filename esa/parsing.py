@@ -4,8 +4,6 @@ Utilities for parsing and extracting generated text.
 import re
 from string import punctuation
 
-import dspy
-
 
 # def truncate(predicted_output):
 #     return predicted_output.splitlines()[0]

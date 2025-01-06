@@ -11,9 +11,9 @@ Usage example:
 """
 import dspy
 
-from modules import Map as BestProgram
-from parsing import extract_json
-from metrics import load_json
+from esa.modules import Map as BestProgram
+from esa.parsing import extract_json
+from esa.metrics import load_json
 
 class OnlineTranslator():
     def __init__(self, lm_name):

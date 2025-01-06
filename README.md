@@ -1,7 +1,12 @@
-# Title
-Earth Science Agent prompt refinement pipeline built DSPy [1]. 
+# Earth Science Agent Query Processing
+A prompt refinement pipeline built in DSPy [1]. 
+
+1. Deployment-time support for using the best test-time techniques discovered yet.
+2. Development-time support for exploring the optimization space.
 
 ## Installation and Usage
+
+Use of __many__ model providers is supported via LiteLLM. See the complete list of [supported providers here](https://docs.litellm.ai/docs/providers).
 
 ```
 git clone https://github.com/NASA-IMPACT/hls-foundation-agent
@@ -9,37 +14,44 @@ cd hls-foundation-agent/
 pip install -e .
 ```
 
-### Deployment Integration
+### Setup
+Ensure your model provider API keys and required information is specified in the environment according to [LiteLLM's specification](https://docs.litellm.ai/docs/set_keys#environment-variables). Examples are available for [WatsonX](https://docs.litellm.ai/docs/providers/watsonx), [OpenAI](https://docs.litellm.ai/docs/providers/openai), [Google AI Studio](https://docs.litellm.ai/docs/providers/gemini), [Azure](https://docs.litellm.ai/docs/providers/azure) and many others.
 
-Use the best-performing combination of instructions and prompting techniques discovered thus far to ... 
 ```
-from hls_foundation_agent import OnlineTranslator
-
-# Setup
-# Make sure keys are in .env 
+# Optionally, you can load necessary environment variables from a .env file at runtime. Example:
 from dotenv import load_dotenv
 load_dotenv(".env")
-# Alternatively make sure keys are in the environment
+```
+With that done, you can specigy the model(s) you want to use as a simple string.
+```
 # Specify the model name e.g. for WatsonX
 model_name = "watsonx/meta-llama/llama-3-1-8b-instruct"
+
 # e.g. for OpenAI (WARN needs testing)
 # model_name = "meta-llama/llama-3-1-8b-instruct"
-
-
-# Initialize 
-translator = OnlineTranslator()
-
-# Use with real queries
-translator.translate("March 22, 2023, highlight flooding events in southern France.")
-# {"area": "southern France", "date": "2023-03-22","event_type":"flood"},
-
 ```
 
+Note, use of Llama models with or without this framework must respect Meta's Llama Acceptable Use Policy (available [here](https://ai.meta.com/llama/use-policy/), last checked Jan. 2025).
 
-### Optimize
+### Deployment-Time Usage
+
+In a few lines, you can start using the best-performing combination of instructions and prompting techniques discovered thus far.
+```
+from esa.online import OnlineTranslator
+
+model_name : str = "watsonx/meta-llama/llama-3-1-8b-instruct" # See Setup
+translator = OnlineTranslator(model_name) 
+
+translator.translate("On January 15, 2023, display the flooding events in Jakarta.")
+# ('{"area": "Jakarta", "date": "2023-01-15", "event_type": "flood", "error": ""}', 'The user query is looking for flooding events in Jakarta on a specific date. The area is clearly Jakarta, a physical location. The event type is "floods" as per the query. The date is also explicitly mentioned as January 15, 2023, which is a single date.')
+```
+`OnlineTranslator.translate` provides (a) the extracted query parameters as json as well as (b) the generated rationale in a tuple (a, b).
+
+
+### Development-Time Usage
 
 ```
-# Pulls the data
+# TODO examples
 
 ```
 
@@ -69,6 +81,7 @@ cycle: [ new data | modify | reconfigure ] -> optimize -> evaluate -> recommend 
 |    |---- baseline.py
 |    |---- verifiers.py
 -->
+
 
 ## References
 [1] DSPy #TODO

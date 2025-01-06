@@ -9,10 +9,10 @@ from dataclasses import dataclass
 from warnings import warn
 import dspy
 
-import signatures
-from parsing import extract_json, truncate
-from constants import LOADABLE_PROMPTS_DIR, MAP_PROMPT
-from utils import (
+import esa.signatures as signatures
+from esa.parsing import extract_json, truncate
+from esa.constants import LOADABLE_PROMPTS_DIR, MAP_PROMPT
+from esa.utils import (
     set_max_tokens, 
     get_max_tokens, 
     ext_tokens_in, 
