@@ -3,7 +3,7 @@ from dotenv import load_dotenv
 
 import dspy
 
-from modules import Map
+from esa.modules import Map
 
 
 class TestMapInit(unittest.TestCase):
