@@ -1,20 +1,16 @@
-# Earth Science Agent Query Processing
-A prompt refinement pipeline built in DSPy [1]. 
+# Earth Science Agent Prompts and Prompt Refinement Pipeline
+A prompt refinement pipeline for extracting API parameters from human natural language queries about earth observation data that offers,
 
-1. Deployment-time support for using the best test-time techniques discovered yet.
-2. Development-time support for exploring the optimization space.
+1. Deployment-time support for using the best test-time techniques discovered yet, and
+2. Development-time support for exploring the optimization space and improving the SoA.
+
+Built using DSPy [1].
 
 ## Installation and Usage
 
+### Prerequisites
 Use of __many__ model providers is supported via LiteLLM. See the complete list of [supported providers here](https://docs.litellm.ai/docs/providers).
 
-```
-git clone https://github.com/NASA-IMPACT/hls-foundation-agent
-cd hls-foundation-agent/
-pip install -e .
-```
-
-### Setup
 Ensure your model provider API keys and required information is specified in the environment according to [LiteLLM's specification](https://docs.litellm.ai/docs/set_keys#environment-variables). Examples are available for [WatsonX](https://docs.litellm.ai/docs/providers/watsonx), [OpenAI](https://docs.litellm.ai/docs/providers/openai), [Google AI Studio](https://docs.litellm.ai/docs/providers/gemini), [Azure](https://docs.litellm.ai/docs/providers/azure) and many others.
 
 ```
@@ -32,6 +28,13 @@ model_name = "watsonx/meta-llama/llama-3-1-8b-instruct"
 ```
 
 Note, use of Llama models with or without this framework must respect Meta's Llama Acceptable Use Policy (available [here](https://ai.meta.com/llama/use-policy/), last checked Jan. 2025).
+
+### Installation
+```
+git clone https://github.com/NASA-IMPACT/hls-foundation-agent
+cd hls-foundation-agent/
+pip install -e .
+```
 
 ### Deployment-Time Usage
 
@@ -58,7 +61,7 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 
 ## Organization
 
-code/ <!--  -->
+esa/ <!--  -->
 |---- signatures.py <!-- Application-specific prompt components encapsulated in DSPy Signatures for use with the techniques in modules.py -->
 |---- modules.py <!-- variety of prompting approaches encapsulated in dspy Module subclasses and auxilliary data structures -->
 |---- parsing.py <!-- utilities for extracting generated text -->
@@ -84,4 +87,4 @@ cycle: [ new data | modify | reconfigure ] -> optimize -> evaluate -> recommend 
 
 
 ## References
-[1] DSPy #TODO
+[1] [DSPy](https://dspy.ai)
