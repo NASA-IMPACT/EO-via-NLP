@@ -2,10 +2,9 @@
 import dspy
 from dspy.datasets.dataset import Dataset
 from dspy.datasets import DataLoader
-
-
 from datasets import load_dataset
-from constants import HF_DATA_REPO, HF_DATA_FILES, HF_REQUIRE_TOKEN
+
+from esa.constants import HF_DATA_REPO, HF_DATA_FILES, HF_REQUIRE_TOKEN
 
 
 def pull_hf_data():
