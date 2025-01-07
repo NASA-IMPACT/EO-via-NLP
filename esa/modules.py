@@ -62,15 +62,16 @@ class ModuleWithMetadata(dspy.Module):
 
 class Map(ModuleWithMetadata):
 
-    def __init__(self, model : dspy.LM, desc=""):
+    def __init__(self, model : dspy.LM, desc="", dspy_module=dspy.ChainOfThought, signature=signatures.query_to_json, load_prompt=False):
         super().__init__(models=[model])
-        map = dspy.ChainOfThought(signatures.query_to_json)
+        map = dspy_module(signature)
         prompt_loaded = False
-        try:
-            map.load(MAP_PROMPT)
-            prompt_loaded = True
-        except Exception as e:
-            warn(f"Could not load pre-optimized prompt at {MAP_PROMPT}. Exception: {e}")
+        if load_prompt:
+            try:
+                map.load(MAP_PROMPT)
+                prompt_loaded = True
+            except Exception as e:
+                warn(f"Could not load pre-optimized prompt at {MAP_PROMPT}. Exception: {e}")
         self.map = map
         if not desc:
             self.description = f"{type(self).__name__} using zero-shot {type(self.map).__name__} with model {self.models[0].model}"
