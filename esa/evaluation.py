@@ -37,7 +37,7 @@ class Result:
     def summarize(self):
         if not self.summary:
             self.summary['performance_avg'] = round(sum(self.scores.values())/len(self.scores), 2)
-            self.summary['token_budget_usg_avg'] = round(self.usage_summary.avg_token_budget_usg * 100, 2)
+            self.summary['token_budget_usg_avg'] = round(self.usage_summary.avg_token_budget_usg, 2)
             self.summary['num_models'] = self.usage_summary.num_models
             self.summary['history_length_total'] = self.usage_summary.sum_history_length
             self.summary |= self.scores
