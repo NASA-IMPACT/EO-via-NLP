@@ -51,7 +51,7 @@ class GroundTruthEvaluation:
 
     def __init__(self, equivalency_threshold=0.8):
         self._eq_threshold = equivalency_threshold
-        self._data_set = load_examples()
+        self._data_set = load_hf_dataset(split='train') 
         self.evaluator = Evaluate(devset=self.data_set, num_threads=1, display_progress=True)
     
     @property
