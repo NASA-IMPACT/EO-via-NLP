@@ -1,6 +1,6 @@
 import dspy
 
-from signatures import DateConsistency, RelaxedDateConsistency 
+from esa.signatures import DateConsistency, RelaxedDateConsistency 
 
 
 date_verifier = dspy.ChainOfThought(DateConsistency)

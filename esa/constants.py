@@ -1,9 +1,10 @@
+from os import path
 from enum import StrEnum, auto
 # https://docs.python.org/3/library/enum.html
 
 #TODO better to put these in a config.ini or something
-LOADABLE_PROMPTS_DIR="./optimized_prompts"
-MAP_PROMPT="best_map_prompt"
+LOADABLE_PROMPTS_DIR=f"{path.dirname(__file__)}/../prompts"
+MAP_PROMPT=f"{LOADABLE_PROMPTS_DIR}/map/best.json"
 HF_DATA_REPO='nasa-impact/Earth-Observer-NER'
 HF_DATA_FILES='dataset.json'
 HF_REQUIRE_TOKEN=True # While the repository is private

@@ -1,16 +1,18 @@
 """
-Contains multiple alternative approaches to mapping user queries to json, 
+Multiple alternative approaches for mapping user queries to json, 
 from single-step 0-shot chain of thought (Map) to self-reflection (MapReflectFormat)
-to multi-step task decomposition (SplitGenerateSynthesize).
+to multi-step task decomposition (SplitGenerateSynthesize), as well as
+generally tracking statistics of interest (usage)
+encapsulated in DSPy Module subclasses and auxilliary data structures.
 """
 from dataclasses import dataclass
 from warnings import warn
 import dspy
 
-import signatures
-from parsing import extract_json, truncate
-from constants import LOADABLE_PROMPTS_DIR, MAP_PROMPT
-from utils import (
+import esa.signatures as signatures
+from esa.parsing import extract_json, truncate
+from esa.constants import LOADABLE_PROMPTS_DIR, MAP_PROMPT
+from esa.utils import (
     set_max_tokens, 
     get_max_tokens, 
     ext_tokens_in, 
@@ -60,40 +62,43 @@ class ModuleWithMetadata(dspy.Module):
 
 class Map(ModuleWithMetadata):
 
-    def __init__(self, model : dspy.LM, desc=""):
+    def __init__(self, model : dspy.LM, desc="", dspy_module=dspy.ChainOfThought, signature=signatures.query_to_json, load_prompt=False):
         super().__init__(models=[model])
-        self.map = dspy.ChainOfThought(signatures.query_to_json)
-        loadable_prompt_path = f"{LOADABLE_PROMPTS_DIR}/{MAP_PROMPT}"
+        map = dspy_module(signature)
         prompt_loaded = False
-        try:
-            self.load(loadable_prompt_path)
-            prompt_loaded = True
-        except Exception as e:
-            warn(f"Could not load pre-optimized prompt at {loadable_prompt_path}. Exception: {e}")
+        if load_prompt:
+            try:
+                map.load(MAP_PROMPT)
+                prompt_loaded = True
+            except Exception as e:
+                warn(f"Could not load pre-optimized prompt at {MAP_PROMPT}. Exception: {e}")
+        self.map = map
         if not desc:
             self.description = f"{type(self).__name__} using zero-shot {type(self.map).__name__} with model {self.models[0].model}"
-            self.description += f" and pre-loaded prompt {loadable_prompt_path}." if prompt_loaded else "."
+            self.description += f" and pre-loaded prompt {MAP_PROMPT}." if prompt_loaded else "."
+
     
     def forward(self, user_query):
         with dspy.context(lm=self.models[0]):
             return self.map(user_query=user_query)
 
 
-#TODO add format step (layer)?
 #TODO generalize 1 -> n step reflection
-class MapReflectFormat(dspy.Module):
+class MapReflectFormat(ModuleWithMetadata):
 
-    def __init__(self):
-        super().__init__()
+    def __init__(self, model : dspy.LM, desc=""):
+        super().__init__(models=[model])
         self.map = dspy.ChainOfThought(signatures.query_to_json)
         self.reflect = dspy.ChainOfThought(signatures.ReflectAndRefine)
+        if not desc:
+            self.description = f"{type(self).__name__} using zero-shot {type(self.map).__name__} with model {self.models[0].model}"
 
     def forward(self, user_query):
-        initial_response = self.map(user_query=user_query)
-        initial_json = extract_json(initial_response.json_mapping)
-        #TODO may need better extraction before the next module
-        refined_response = self.reflect(user_query=user_query, response=initial_json)
-        return refined_response
+        with dspy.context(lm=self.models[0]):
+            initial_response = self.map(user_query=user_query)
+            initial_json = extract_json(initial_response.json_mapping)
+            refined_response = self.reflect(user_query=user_query, response=initial_json)
+            return refined_response
 
 
 class SplitGenerateSynthesize(ModuleWithMetadata):
