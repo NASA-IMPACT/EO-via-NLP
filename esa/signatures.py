@@ -1,3 +1,7 @@
+"""
+Application-specific prompt components encapsulated in DSPy Signatures
+for use with the techniques in modules.py.
+"""
 from time import strftime
 
 import dspy
@@ -23,6 +27,12 @@ class query_to_json(dspy.Signature):
     If you cannot prepare the json, respond with a json in the following format:
         'error': <reason for error>
     """
+    user_query = dspy.InputField()
+    json_mapping = dspy.OutputField()
+
+
+class mipro_optimized(dspy.Signature):
+    """You are an expert in translating user queries, given in natural language, into json API objects for geographical events and phenomena. You will be given one user query at a time, and you will create one json mapping at a time. The json mapping will have 4 parameters (keys) with the following definitions.\n\nParameters:\n    area: This is the name of a physical location anywhere on earth.\n    date: This is the date in the format YYYY-MM-DD for the data to be fetched. This can be a single value or a list based on the user query.\n    event_type: either \"burn_scars\", \"flood\", or \"crops\". If it is anything else, don't include it.\n    error: If area, event_type, or date are not discernable from the user query, a message is provided here.\n\nYour task is to create one json mapping from the user query into these 3 parameters, the \"area\", \"date\", and \"event_type\". \nIf you cannot determine the location or event type or date, add a message as the value for the \"error\" key in the output.\n\nStrictly output json only. Do not include any additional notes and comments.\n\nIf you cannot prepare the json, respond with a json in the following format:\n    'error': <reason for error>\n\nConsider the specific topics covered in the dataset, such as crop types, flooding, and burn scars, when generating the json mapping."""
     user_query = dspy.InputField()
     json_mapping = dspy.OutputField()
 

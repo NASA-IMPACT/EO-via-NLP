@@ -2,9 +2,9 @@ from abc import ABC, abstractmethod
 import json 
 from rapidfuzz.fuzz import ratio as fuzz_ratio
 
-import constants as consts
-import parsing
-from verifiers import date_verifier_relaxed
+import esa.constants as consts
+import esa.parsing as parsing
+from esa.verifiers import date_verifier_relaxed
 
 # TODO document :  (consistency_metric_wrapper) consistent_event_type_value, consistent_area_value <-- for evaluation with ground truth, just run key_values_equivalent. These can be used for expanding/checking the ground truth, or for evaluation without ground truth e.g. improving solution.
 # TODO date match : if not fall back to LM. i.e. try deterministic match before using LM verification on date
@@ -85,19 +85,23 @@ def consistent_area_value(user_query : str, pred_loaded_json) -> bool:
     """
     Input: original user query string, prediction as loaded json from json.loads
     Output: whether the user query string contains the predicted value (case-insensitive) 
-    
-    Notes: 
-    This implementation simply uses the in operator. Using another LM call, fuzzing, etc. 
-    would improve the implementation. See also key_values_equivalent for evaluation with known answers.
 
     Can be used with or without ground truth, whereas key_values_equivalent is intended for use with ground truth.
+
+    Notes: 
+    This implementation simply uses the in operator and does not handle e.g. nested data structures.
+    Using another LM call, fuzzing, etc. would improve the implementation. 
+    See also key_values_equivalent for evaluation with known answers.
+
     """
     # TODO in future, re-check whether the user query contains an area that was not captured and return False if so
     if consts.ApiKeyNames.AREA not in pred_loaded_json.keys() : return False
     area_value = pred_loaded_json[consts.ApiKeyNames.AREA]
     if area_value == "" : 
         return True #TODO if the query contains an area, this would not be consistent
-    return ( area_value.upper() in user_query.upper() )
+    elif isinstance(area_value, str):
+        return ( area_value.upper() in user_query.upper() )
+    return False
 
 
 def consistent_event_type_value(user_query : str, pred_loaded_json) -> bool:
@@ -179,6 +183,9 @@ def value_matches(predicted_json, answer_json, k : str='') -> bool:
     Notes: equivalent to key_values_equivalent with threshold=1.0, except lists are handled as well as strings.
     """
     assert k != '', 'called without key k'
+    assert k in answer_json.keys(), f'called with key k={k} not in answer'
+    if k not in predicted_json.keys():
+        return False
     if isinstance(predicted_json[k], str) and isinstance(answer_json[k], str):
         return ( predicted_json[k].lower() == answer_json[k].lower() )
     elif isinstance(predicted_json[k], list) and isinstance(answer_json[k], list):

@@ -5,7 +5,7 @@ from time import strftime
 
 import dspy
 
-from data_utils import load_hf_dataset
+from esa.data_utils import load_hf_dataset
 
 
 def get_prompt_signature() -> dspy.Signature:
