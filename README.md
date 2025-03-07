@@ -58,33 +58,5 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 
 ```
 
-
-## Organization
-
-esa/ <!--  -->
-|---- signatures.py <!-- Application-specific prompt components encapsulated in DSPy Signatures for use with the techniques in modules.py -->
-|---- modules.py <!-- variety of prompting approaches encapsulated in dspy Module subclasses and auxilliary data structures -->
-|---- parsing.py <!-- utilities for extracting generated text -->
-|---- constants.py <!-- TODO: proper configuration -->
-|---- data_utils/
-|    |---- README.md
-|    |---- data_utils.py
-|---- baseline.py <!-- TODO: move to e.g. research or evaluation -->
-|---- demo.py <!-- TODO: reorganize -->
-test/
-|---- test.py
-notebooks/
-docs/
-|---- design-proposals/
-
-<!-- TODO think through reorg
-cycle: [ new data | modify | reconfigure ] -> optimize -> evaluate -> recommend -> repeat
-|---- evaluation
-|    |---- metrics.py
-|    |---- baseline.py
-|    |---- verifiers.py
--->
-
-
 ## References
 [1] [DSPy](https://dspy.ai)
