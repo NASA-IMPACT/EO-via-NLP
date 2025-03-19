@@ -1,3 +1,8 @@
+"""
+Initial "hand-written" prompt in Langchain with DSPy wrapper for evaluations.
+
+See prompt specifications for DSPy optimization in signatures.py.
+"""
 import time
 from typing import Tuple, Optional
 
@@ -77,7 +82,7 @@ class DialogParser:
         self.llm = ChatOpenAI(openai_api_base=openai_base_url, 
                               openai_api_key=openai_api_key, 
                               model_name=model_name,
-                              temperature=0.1, cache=False)
+                              temperature=0.0, cache=False)
         self.parser_prompt = parser_prompt or DialogParser.PARSER_PROMPT
         self.restructure_prompt = restructure_prompt or DialogParser.RESTRUCTURE_PROMPT
 
