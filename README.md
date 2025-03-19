@@ -1,10 +1,16 @@
-# Earth Science Agent Prompts and Prompt Refinement Pipeline
-A prompt refinement pipeline for extracting API parameters from human natural language queries about earth observation data that offers,
+# Overview
+Artifacts complementing the report, "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025).
 
-1. Deployment-time support for using the best test-time techniques discovered yet, and
-2. Development-time support for exploring the optimization space and improving the SoA.
+<!--Inference time techniques implemented with DSPy [2], including not limited to prompts and optmizers.-->
 
-Built using DSPy [1].
+## Code
+An **extensible** corpora of, 
+* Sample [**API key names and event types**](esa/constants.py) for LLM-based extraction from natural language queries.
+* **Prompts** implemented as DSPy [**signatures**](esa/signatures.py) as well as the initial ad hoc prompt in [langchain](adhoc.py) with a DSPy evaluation wrapper.
+* **Inference-time architectures** implemented using DSPy [**modules**](esa/modules.py).
+* **Evaluation [metrics](esa/metrics.py)**, **[code](esa/evaluation.py)**, and HugginFace-hosted **evaluation [data](esa/data_utils/README.md)**.
+
+Additionally, usage and development examples below.
 
 ## Installation and Usage
 
@@ -36,7 +42,7 @@ cd hls-foundation-agent/
 pip install -e .
 ```
 
-### Deployment-Time Usage
+### Usage
 
 In a few lines, you can start using the best-performing combination of instructions and prompting techniques discovered thus far.
 ```
@@ -59,32 +65,9 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 ```
 
 
-## Organization
-
-esa/ <!--  -->
-|---- signatures.py <!-- Application-specific prompt components encapsulated in DSPy Signatures for use with the techniques in modules.py -->
-|---- modules.py <!-- variety of prompting approaches encapsulated in dspy Module subclasses and auxilliary data structures -->
-|---- parsing.py <!-- utilities for extracting generated text -->
-|---- constants.py <!-- TODO: proper configuration -->
-|---- data_utils/
-|    |---- README.md
-|    |---- data_utils.py
-|---- baseline.py <!-- TODO: move to e.g. research or evaluation -->
-|---- demo.py <!-- TODO: reorganize -->
-test/
-|---- test.py
-notebooks/
-docs/
-|---- design-proposals/
-
-<!-- TODO think through reorg
-cycle: [ new data | modify | reconfigure ] -> optimize -> evaluate -> recommend -> repeat
-|---- evaluation
-|    |---- metrics.py
-|    |---- baseline.py
-|    |---- verifiers.py
--->
-
+## Maintenance and Contributions
+The code will be maintained on-demand! Feel free to create an Issue/PR and email the authors [1].
 
 ## References
-[1] [DSPy](https://dspy.ai)
+[1] "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025) <!-- TODO add arxiv link -->
+[2] [DSPy](https://dspy.ai)
