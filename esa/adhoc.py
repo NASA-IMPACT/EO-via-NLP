@@ -3,6 +3,7 @@ Initial "hand-written" prompt in Langchain with DSPy wrapper for evaluations.
 
 See prompt specifications for DSPy optimization in signatures.py.
 """
+
 import time
 from typing import Tuple, Optional
 
@@ -10,6 +11,7 @@ from langchain_openai import ChatOpenAI
 from langchain.schema import HumanMessage, SystemMessage
 
 from esa.utils import wrap_prediction
+
 
 class DialogParser:
     PARSER_PROMPT = f"""
@@ -75,14 +77,17 @@ class DialogParser:
         self,
         openai_base_url,
         openai_api_key,
-        model_name : str = 'meta-llama/Meta-Llama-3.1-405B-Instruct-FP8',
+        model_name: str = "meta-llama/Meta-Llama-3.1-405B-Instruct-FP8",
         parser_prompt: Optional[str] = None,
         restructure_prompt: Optional[str] = None,
     ) -> None:
-        self.llm = ChatOpenAI(openai_api_base=openai_base_url, 
-                              openai_api_key=openai_api_key, 
-                              model_name=model_name,
-                              temperature=0.0, cache=False)
+        self.llm = ChatOpenAI(
+            openai_api_base=openai_base_url,
+            openai_api_key=openai_api_key,
+            model_name=model_name,
+            temperature=0.0,
+            cache=False,
+        )
         self.parser_prompt = parser_prompt or DialogParser.PARSER_PROMPT
         self.restructure_prompt = restructure_prompt or DialogParser.RESTRUCTURE_PROMPT
 
@@ -103,16 +108,17 @@ class DialogParser:
         message = (prompt_message, user_message, restructure_message)
 
         res = self.run_model(message)
-        
-        # The original version attempts to load the json, dump errors, 
+
+        # The original version attempts to load the json, dump errors,
         # and add the geocoder bounding box.
         # For evaluation purposes, we simply return the result here.
         return res
-    
+
     """
     The minimally necessary change for evalauting an instance of DialogParser 
     using dspy.Evaluate and the metrics defined in metrics.py.
     """
+
     def __call__(self, user_query):
         res = self.parse(user_query)
         return wrap_prediction(res)

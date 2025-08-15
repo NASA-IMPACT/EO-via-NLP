@@ -1,6 +1,7 @@
 """
 Retained for notebooks/dspy-getting-started.py
 """
+
 from time import strftime
 
 import dspy
@@ -37,7 +38,11 @@ def get_prompt_signature() -> dspy.Signature:
         'error': <reason for error>
     """
 
-    return dspy.make_signature ("user_query -> json_mapping", instructions=prompt, signature_name="query_to_json")
+    return dspy.make_signature(
+        "user_query -> json_mapping",
+        instructions=prompt,
+        signature_name="query_to_json",
+    )
 
 
 class query_to_json(dspy.Signature):
@@ -52,25 +57,26 @@ class query_to_json(dspy.Signature):
         event_type: either "burn_scars" or "flood" or "crops". If it is anything else, don't include it.
         error: If area, event_type, or date are not discernable from the user query, a message is provided here.
 
-    Your task is to create one json mapping from the user query into these 3 parameters, the "area", "date", and "event_type". 
+    Your task is to create one json mapping from the user query into these 3 parameters, the "area", "date", and "event_type".
     If you cannot determine the location or event type or date, add a message as the value for the "error" key in the output.
 
     Strictly output json only. Do not include any additional notes and comments.
-    
+
     If you cannot prepare the json, respond with a json in the following format:
         'error': <reason for error>
     """
+
     user_query = dspy.InputField()
     json_mapping = dspy.OutputField()
 
 
 def configure_lm(max_tokens=150):
-    # TODO try catch 
+    # TODO try catch
     from local_config import get_lm
 
     lm_config = {
-        "model":"meta-llama/Meta-Llama-3.1-405B-Instruct-FP8",
-        "model_type":"text",
+        "model": "meta-llama/Meta-Llama-3.1-405B-Instruct-FP8",
+        "model_type": "text",
         "temperature": 0.0,
         "max_tokens": max_tokens,
         "top_p": 1,
@@ -84,9 +90,9 @@ def configure_lm(max_tokens=150):
     dspy.settings.configure(lm=lm_host)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     configure_lm()
-    examples = load_hf_dataset(split='train')
+    examples = load_hf_dataset(split="train")
     program = dspy.Predict(query_to_json)
     print(program(user_query=examples[0].user_query))
     print(f"Golden answer: {examples[0].json_mapping}")
