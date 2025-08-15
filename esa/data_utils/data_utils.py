@@ -7,7 +7,7 @@ from datasets import load_dataset
 from esa.constants import HF_DATA_REPO, HF_DATA_FILES, HF_REQUIRE_TOKEN
 
 
-def pull_hf_data():
+def pull_hf_data(**hf_kwargs):
     """
     Pull the data set from Hugging Face.
 
@@ -16,7 +16,7 @@ def pull_hf_data():
     
     See also https://huggingface.co/docs/datasets/v3.1.0/en/package_reference/loading_methods#datasets.load_dataset.
     """
-    return load_dataset(HF_DATA_REPO, data_files=HF_DATA_FILES, token=HF_REQUIRE_TOKEN)
+    return load_dataset(HF_DATA_REPO, data_files=HF_DATA_FILES, token=HF_REQUIRE_TOKEN, **hf_kwargs)
 
 
 def load_hf_dataset(**hf_kwargs):
@@ -50,12 +50,16 @@ def load_examples():
     return examples
 
 
-@DeprecationWarning
 def load_examples_for_consistency():
-    from data_utils.gold_prompts import promptlist
-    from data_utils.gold_answers import answerlist
-    examples = []
-    for prompt,answer in zip(promptlist, answerlist):
+    # from data_utils.gold_prompts import promptlist
+    # from data_utils.gold_answers import answerlist
+    # examples = []
+    # for prompt,answer in zip(promptlist, answerlist):
+    #     e = dspy.Example(user_query=prompt, response=answer, consistent='True').with_inputs("user_query", "response")
+    #     examples.append(e)
+    # return examples
+    examples = pull_hf_data(split='train')
+    for prompt,answer in examples:
         e = dspy.Example(user_query=prompt, response=answer, consistent='True').with_inputs("user_query", "response")
         examples.append(e)
     return examples
