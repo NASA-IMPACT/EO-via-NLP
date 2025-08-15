@@ -9,19 +9,21 @@ Usage example:
 >>> translator.translate("On January 15, 2023, display the flooding events in Jakarta.")
 ('{"area": "Jakarta", "date": "2023-01-15", "event_type": "flood", "error": ""}', 'The user query is looking for flooding events in Jakarta on a specific date. The area is clearly Jakarta, a physical location. The event type is "floods" as per the query. The date is also explicitly mentioned as January 15, 2023, which is a single date.')
 """
+
 import dspy
 
 from esa.modules import Map as BestProgram
 from esa.parsing import extract_json
 from esa.metrics import load_json
 
-class OnlineTranslator():
+
+class OnlineTranslator:
     def __init__(self, lm_name):
         self.model = dspy.LM(lm_name)
         # Best prompt is loaded by the program logic
         self.program = BestProgram(self.model)
-    
-    def translate(self, query : str):
+
+    def translate(self, query: str):
         """
         Input: a natural language user query string.
         Output: A tuple (a, b).

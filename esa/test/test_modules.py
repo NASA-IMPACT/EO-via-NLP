@@ -14,5 +14,5 @@ class TestMapInit(unittest.TestCase):
         map_program = Map(map_model)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()
