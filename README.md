@@ -1,8 +1,8 @@
 # Overview
 Artifacts from the report, "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025) including
-* Sample [**API key names and event types**](esa/constants.py) for LLM-based extraction from natural language queries.
+* Sample [**API key names and event types**](esa/constants.py) for natural language query translation (NER).
 * **Prompts** implemented as DSPy (2.5) [2] [**signatures**](esa/signatures.py) as well as the initial [templated prompts](adhoc.py) with a DSPy evaluation wrapper.
-* Basic **Inference-time scaling architectures** implemented using DSPy [**modules**](esa/modules.py).
+* **Inference-time scaling** starting points in DSPy [**modules**](esa/modules.py).
 * **Evaluation [metrics](esa/metrics.py)** and **[code](esa/evaluation.py)** (rubric), and HugginFace-hosted **evaluation [data](esa/data_utils/README.md)**.
 
 Additionally, usage and development examples below.
@@ -18,7 +18,7 @@ Ensure your model provider API keys and required information is specified in the
 from dotenv import load_dotenv
 load_dotenv(".env")
 ```
-With that done, you can specigy the model(s) you want to use as a simple string.
+With that done, you can specify the model(s) you want to use as a simple string.
 ```
 # Specify the model name e.g. for WatsonX
 model_name = "watsonx/meta-llama/llama-3-1-8b-instruct"
@@ -50,16 +50,18 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 ```
 `OnlineTranslator.translate` provides (a) the extracted query parameters as json as well as (b) the generated rationale in a tuple (a, b).
 
+<!--
 #### Running Evaluation
 
 ```
 # TODO examples
 
 ```
+-->
 
 
 ## Maintenance and Contributions
-The code will be maintained on-demand! Feel free to create an Issue/PR and email the authors [1].
+The code will be maintained on-demand! Feel free to create an Issue/PR or email the authors [1].
 
 ## Citation
 If you use this work, please cite it using the CITATION.cff (click the GitHub cite button) or BibTex below.
