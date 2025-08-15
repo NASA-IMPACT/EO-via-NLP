@@ -5,7 +5,6 @@ Artifacts from the report, "Toward Open Earth Science as Fast and Accessible as 
 * **Inference-time scaling** starting points in DSPy [**modules**](esa/modules.py).
 * **Evaluation [metrics](esa/metrics.py)** and **[code](esa/evaluation.py)** (rubric), and HugginFace-hosted **evaluation [data](esa/data_utils/README.md)**.
 
-Additionally, usage and development examples below.
 ## Installation and Usage
 
 ### Prerequisites
@@ -18,6 +17,7 @@ Ensure your model provider API keys and required information is specified in the
 from dotenv import load_dotenv
 load_dotenv(".env")
 ```
+
 With that done, you can specify the model(s) you want to use as a simple string.
 ```
 # Specify the model name e.g. for WatsonX
@@ -37,6 +37,7 @@ pip install -e .
 ```
 
 ### Usage
+
 
 In a few lines, you can start using the best-performing combination of instructions and prompting techniques discovered thus far.
 ```

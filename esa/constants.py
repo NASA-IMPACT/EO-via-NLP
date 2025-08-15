@@ -2,12 +2,10 @@ from os import path
 from enum import StrEnum, auto
 # https://docs.python.org/3/library/enum.html
 
-
 class EventTypes(StrEnum):
     FLOOD = auto()
     BURN_SCARS = auto() 
     CROPS = auto()
-
 
 class ApiKeyNames(StrEnum):
     AREA = auto()
@@ -22,10 +20,9 @@ API_KEYS_REQUIRED = [ApiKeyNames.AREA,
                      ApiKeyNames.DATE,
                      ApiKeyNames.EVENT_TYPE]
 
-
 #TODO better to put these in a config.ini or something
 LOADABLE_PROMPTS_DIR=f"{path.dirname(__file__)}/../prompts"
 MAP_PROMPT=f"{LOADABLE_PROMPTS_DIR}/map/best.json"
-HF_DATA_REPO='nasa-impact/Earth-Observer-NER'
+HF_DATA_REPO='nasa-impact/EO-via-NLP'
 HF_DATA_FILES='dataset.json'
-HF_REQUIRE_TOKEN=True # While the repository is private
+HF_REQUIRE_TOKEN=False # True While the repository is private
