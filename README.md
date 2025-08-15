@@ -1,17 +1,11 @@
 # Overview
-Artifacts complementing the report, "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025).
-
-<!--Inference time techniques implemented with DSPy [2], including not limited to prompts and optmizers.-->
-
-## Code
-An **extensible** corpora of, 
+Artifacts from the report, "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025) including
 * Sample [**API key names and event types**](esa/constants.py) for LLM-based extraction from natural language queries.
-* **Prompts** implemented as DSPy [**signatures**](esa/signatures.py) as well as the initial ad hoc prompt in [langchain](adhoc.py) with a DSPy evaluation wrapper.
-* **Inference-time architectures** implemented using DSPy [**modules**](esa/modules.py).
-* **Evaluation [metrics](esa/metrics.py)**, **[code](esa/evaluation.py)**, and HugginFace-hosted **evaluation [data](esa/data_utils/README.md)**.
+* **Prompts** implemented as DSPy (2.5) [2] [**signatures**](esa/signatures.py) as well as the initial [templated prompts](adhoc.py) with a DSPy evaluation wrapper.
+* Basic **Inference-time scaling architectures** implemented using DSPy [**modules**](esa/modules.py).
+* **Evaluation [metrics](esa/metrics.py)** and **[code](esa/evaluation.py)** (rubric), and HugginFace-hosted **evaluation [data](esa/data_utils/README.md)**.
 
 Additionally, usage and development examples below.
-
 ## Installation and Usage
 
 ### Prerequisites
@@ -56,8 +50,7 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 ```
 `OnlineTranslator.translate` provides (a) the extracted query parameters as json as well as (b) the generated rationale in a tuple (a, b).
 
-
-### Development-Time Usage
+#### Running Evaluation
 
 ```
 # TODO examples
@@ -68,6 +61,22 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 ## Maintenance and Contributions
 The code will be maintained on-demand! Feel free to create an Issue/PR and email the authors [1].
 
+## Citation
+If you use this work, please cite it using the CITATION.cff (click the GitHub cite button) or BibTex below.
+
+```bibtex
+@article{ellis2025oes,
+  title={Toward Open Earth Science as Fast and Accessible as Natural Language},
+  author={Ellis, Marquita and Gurung, Iksha and Ramasubramanian, Muthukumaran and Ramachandran, Rahul},
+  journal={arXiv preprint arXiv:2505.15690},
+  year={2025},
+  month={May},
+  doi={10.48550/arXiv.2505.15690},
+  url={https://arxiv.org/abs/2505.15690}
+}
+```
+
 ## References
-[1] "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025) <!-- TODO add arxiv link -->
-[2] [DSPy](https://dspy.ai)
+[1] Ellis, Marquita, et al. Toward Open Earth Science as Fast and Accessible as Natural Language. arXiv preprint arXiv:2505.15690, May 2025. https://arxiv.org/abs/2505.15690.
+
+[2] [DSPy](https://dspy.ai).
