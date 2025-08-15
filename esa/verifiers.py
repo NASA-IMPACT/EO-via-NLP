@@ -6,7 +6,7 @@ from esa.signatures import DateConsistency, RelaxedDateConsistency
 date_verifier = dspy.ChainOfThought(DateConsistency)
 date_verifier_relaxed = dspy.ChainOfThought(RelaxedDateConsistency)
 
-
+# TODO retest w.r.t. hf data set loading
 def verify_the_verifier(verifier, nexamples=None, nthreads=1):
     """ 
     Assumes the ground truth is self-consistent and evaluates whether the verifier agrees.
