@@ -4,10 +4,12 @@
 The data set is shared at https://huggingface.co/datasets/nasa-impact/EO-via-NLP. 
 
 
-
 ## Access
+** The data is now publicly available at https://huggingface.co/datasets/nasa-impact/EO-via-NLP. **
+
 While the data repositority is private, you will need to retrieve a token from your huggingface account and login with the huggingface-cli.
 
+<!-->
 ```bash
 $ huggingface-cli login
 ...
@@ -15,6 +17,7 @@ Enter your token (input will not be visible):
 Add token as git credential? (Y/n) Y
 Token is valid (permission: read).
 ```
+-->
 
 ## More Information
 For questions or more general information, start with the [Huggingface Datasets Docs](https://huggingface.co/docs/hub/en/datasets).
@@ -22,8 +25,6 @@ For questions or more general information, start with the [Huggingface Datasets 
 
 ## Exploring the Data in Isolation
 For running prompt tuning, you will not need the following information; all this is managed automatically. The following is provided in case you would like to explore the data and potentially contribute to the data set outside the prompt tuning pipeline.
-
-
 
 ### Requirements
 
@@ -35,7 +36,7 @@ pip install datasets
 
 ```python
 from datasets import load_dataset
-dataset = load_dataset('nasa-impact/EO-via-NLP', data_files='dataset.json', token=True)
+dataset = load_dataset('nasa-impact/EO-via-NLP', data_files='dataset.json', token=False)
 ```
 
 This functionality is also encapsultated in `data_utils.pull_hf_data()`.
