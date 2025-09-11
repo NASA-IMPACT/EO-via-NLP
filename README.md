@@ -1,9 +1,11 @@
 # Overview
-Artifacts from the report, "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025) including
+Artifacts from the report, "Toward Open Earth Science as Fast and Accessible as Natural Language" (M.Ellis et al. 2025) including:
 * Sample [**API key names and event types**](esa/constants.py) for natural language query translation (NER).
 * **Prompts** implemented as DSPy (2.5) [2] [**signatures**](esa/signatures.py) as well as the initial [templated prompts](adhoc.py) with a DSPy evaluation wrapper.
-* **Inference-time scaling** starting points in DSPy [**modules**](esa/modules.py).
+* Inference-time scaling stepping stones as DSPy [**modules**](esa/modules.py).
 * **Evaluation [metrics](esa/metrics.py)** and **[code](esa/evaluation.py)** (rubric), and HugginFace-hosted **evaluation [data](esa/data_utils/README.md)**.
+
+__By all means a starting point and by no means an ending point...__
 
 ## Installation and Usage
 
@@ -31,15 +33,15 @@ Note, use of Llama models with or without this framework must respect Meta's Lla
 
 ### Installation
 ```
-git clone https://github.com/NASA-IMPACT/hls-foundation-agent
-cd hls-foundation-agent/
+git clone https://github.com/NASA-IMPACT/EO-via-NLP.git
+cd EO-via-NLP/
 pip install -e .
 ```
 
-### Usage
+### Using pre-optimized prompts
 
 
-In a few lines, you can start using the best-performing combination of instructions and prompting techniques discovered thus far.
+In a few lines, you can start using pre-optimized instructions and prompts.
 ```
 from esa.online import OnlineTranslator
 

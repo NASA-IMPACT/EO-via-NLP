@@ -1,13 +1,15 @@
 
 # Data
 
-The data set is shared at https://huggingface.co/datasets/nasa-impact/Earth-Observer-NER. 
-
+The data set is shared at https://huggingface.co/datasets/nasa-impact/EO-via-NLP. 
 
 
 ## Access
+** The data is now publicly available at https://huggingface.co/datasets/nasa-impact/EO-via-NLP. **
+
 While the data repositority is private, you will need to retrieve a token from your huggingface account and login with the huggingface-cli.
 
+<!-->
 ```bash
 $ huggingface-cli login
 ...
@@ -15,6 +17,7 @@ Enter your token (input will not be visible):
 Add token as git credential? (Y/n) Y
 Token is valid (permission: read).
 ```
+-->
 
 ## More Information
 For questions or more general information, start with the [Huggingface Datasets Docs](https://huggingface.co/docs/hub/en/datasets).
@@ -22,8 +25,6 @@ For questions or more general information, start with the [Huggingface Datasets 
 
 ## Exploring the Data in Isolation
 For running prompt tuning, you will not need the following information; all this is managed automatically. The following is provided in case you would like to explore the data and potentially contribute to the data set outside the prompt tuning pipeline.
-
-
 
 ### Requirements
 
@@ -35,7 +36,7 @@ pip install datasets
 
 ```python
 from datasets import load_dataset
-dataset = load_dataset('nasa-impact/Earth-Observer-NER', data_files='dataset.json', token=True)
+dataset = load_dataset('nasa-impact/EO-via-NLP', data_files='dataset.json', token=False)
 ```
 
 This functionality is also encapsultated in `data_utils.pull_hf_data()`.
@@ -78,12 +79,12 @@ git lfs install
 
 You can clone the repository as follows.
 ```bash
-git clone https://huggingface.co/datasets/nasa-impact/Earth-Observer-NER
+git clone https://huggingface.co/datasets/nasa-impact/EO-via-NLP
 ```
 
 Once you have cloned the repository, you can check you are ready to start working with local copies of the data set as follows.
 ```bash
-$ cd Earth-Observer-NER
+$ cd EO-via-NLP
 $ python -c "from datasets import load_dataset; d = load_dataset('json', data_files='dataset.json', split='train'); print(d[0])"
 Generating train split: 107 examples [00:00, 25708.34 examples/s]
 {'user_query': 'On January 15, 2023, display the flooding events in Jakarta.', 'json_mapping': '{"area": "Jakarta", "date": "2023-01-15", "event_type":"flood"}'}
