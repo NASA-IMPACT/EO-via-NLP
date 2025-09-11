@@ -1,7 +1,7 @@
 
 # Data
 
-The data set is shared at https://huggingface.co/datasets/nasa-impact/Earth-Observer-NER. 
+The data set is shared at https://huggingface.co/datasets/nasa-impact/EO-via-NLP. 
 
 
 
@@ -35,7 +35,7 @@ pip install datasets
 
 ```python
 from datasets import load_dataset
-dataset = load_dataset('nasa-impact/Earth-Observer-NER', data_files='dataset.json', token=True)
+dataset = load_dataset('nasa-impact/EO-via-NLP', data_files='dataset.json', token=True)
 ```
 
 This functionality is also encapsultated in `data_utils.pull_hf_data()`.
@@ -78,12 +78,12 @@ git lfs install
 
 You can clone the repository as follows.
 ```bash
-git clone https://huggingface.co/datasets/nasa-impact/Earth-Observer-NER
+git clone https://huggingface.co/datasets/nasa-impact/EO-via-NLP
 ```
 
 Once you have cloned the repository, you can check you are ready to start working with local copies of the data set as follows.
 ```bash
-$ cd Earth-Observer-NER
+$ cd EO-via-NLP
 $ python -c "from datasets import load_dataset; d = load_dataset('json', data_files='dataset.json', split='train'); print(d[0])"
 Generating train split: 107 examples [00:00, 25708.34 examples/s]
 {'user_query': 'On January 15, 2023, display the flooding events in Jakarta.', 'json_mapping': '{"area": "Jakarta", "date": "2023-01-15", "event_type":"flood"}'}
