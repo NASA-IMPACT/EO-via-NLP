@@ -38,7 +38,7 @@ cd EO-via-NLP/
 pip install -e .
 ```
 
-### Using pre-optimized prompts
+### Using Pre-Optimized Prompts
 
 
 In a few lines, you can start using pre-optimized instructions and prompts.
@@ -53,14 +53,55 @@ translator.translate("On January 15, 2023, display the flooding events in Jakart
 ```
 `OnlineTranslator.translate` provides (a) the extracted query parameters as json as well as (b) the generated rationale in a tuple (a, b).
 
-<!--
-#### Running Evaluation
 
-```
-# TODO examples
+### Running Evaluation
 
+Make sure LiteLLM provider-specific environment variables are set and loaded. Example for WatsonX environment variables stored in `.env`: 
+```python
+import os
+from dotenv import load_dotenv
+load_dotenv(".env")
+for var in ['WATSONX_URL', 'WATSONX_APIKEY', 'WATSONX_PROJECT_ID']:
+  assert os.getenv(var), f'Missing {var}, make sure it is set in .env or the environment'
 ```
--->
+
+Configure the model and inference strateg(ies) ("programs"). 
+```python
+import dspy 
+from esa.modules import Map 
+
+# For simplicity, we will use the same model to both verify and generate
+model_name = "watsonx/openai/gpt-oss-120b"
+map_model = dspy.LM(model_name)
+map_program = Map(map_model)
+
+# The verifier model is set using dspy.configure
+verifier_model = dspy.LM(model_name)
+dspy.configure(lm=verifier_model)
+```
+
+Configure and run the ground truth evaluation.
+```python
+from esa.evaluation import GroundTruthEvaluation, Result, evaluate, save_results as save
+
+gt_eval = GroundTruthEvaluation()
+
+programs = [map_program] # Evaluate 1 program for simplicity; multiple programs can be evaluated together in general
+
+# Example using the whole QA dataset and full rubric (gt_eval.all_metrics)
+all_results : list[Result] = evaluate(program, gt_eval, gt_eval.all_metrics, nthreads=8)
+```
+
+Results can be saved in a csv file and reloaded as a pandas dataframe:
+```python
+from esa.evaluation import save_results
+import pandas as pd
+
+filename = "test_all.csv"
+save_results(complete_results, filename)
+
+df = pd.read_csv(filename)
+```
 
 
 ## Maintenance and Contributions
